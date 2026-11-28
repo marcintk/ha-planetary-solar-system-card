@@ -1,0 +1,77 @@
+[tools]
+node = "24"
+
+[env]
+_.path = ["{{config_root}}/node_modules/.bin"]
+
+[tasks.install]
+description = "install npm dependencies"
+run = "npm install"
+
+[tasks.build]
+description = "bundle src/ into dist/card.js"
+run = "npm run build"
+
+[tasks.build-prod]
+description = "minified build (VERSION env var stamps the bundle)"
+run = "npm run build:prod"
+
+[tasks.dev]
+description = "rollup watch mode"
+run = "npm run dev"
+
+[tasks.test]
+description = "run tests"
+run = "npm test"
+
+[tasks.coverage]
+description = "run tests with the 100% coverage gate"
+run = "npm run test:coverage"
+
+[tasks.typecheck]
+description = "tsc --noEmit"
+run = "npm run typecheck"
+
+[tasks.fix]
+description = "biome lint + format (src/ and test/, auto-fix)"
+run = "npm run check"
+
+[tasks.format-md]
+description = "prettier for markdown files"
+run = "npm run format:md"
+
+[tasks.lint]
+description = "typecheck + biome check + prettier check (no auto-fix)"
+run = "npm run check:ci"
+
+[tasks.not-main]
+description = "refuse to commit on main"
+run = '''
+test "$(git branch --show-current)" != main || { echo "Commit on a feature branch, not main." >&2; exit 1; }
+'''
+
+[tasks.lint-staged]
+description = "lint only when src, test, markdown or package.json changes are staged"
+run = "git diff --cached --quiet -- src test '*.md' package.json || mise run lint"
+
+[tasks.pre-commit]
+description = "what the pre-commit hook runs"
+run = [{ task = "not-main" }, { task = "lint-staged" }]
+
+[tasks.check]
+description = "everything CI runs: lint, then coverage"
+run = [{ task = "lint" }, { task = "coverage" }]
+
+[tasks.demo]
+description = "record docs/demo.gif (needs playwright chromium)"
+depends = ["build"]
+run = "npm run demo:record"
+
+[tasks.setup]
+description = "install dependencies and enable the repo's git hooks"
+depends = ["install"]
+run = "git config core.hooksPath .githooks"
+
+[tasks.quantify]
+description = "size/complexity numbers via the human-factor plugin (pass --line)"
+run = '''node "$(node -p "require(process.env.HOME+'/.claude/plugins/installed_plugins.json').plugins['human-factor@marcintk-plugins'][0].installPath")/src/tools/quantify.mjs"'''

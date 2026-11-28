@@ -29,10 +29,9 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
-          node-version: 24.x
-          cache: npm
+          version: 2026.11.14
 
       - uses: ./.github/actions/socket-firewall
         with:
@@ -43,7 +42,7 @@ jobs:
           LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "v0.0.0")
           npm pkg set version="${LATEST_TAG#v}"
 
-      - run: npm run build:prod
+      - run: mise run build-prod
 
       - name: Stage Pages artifact
         run: |

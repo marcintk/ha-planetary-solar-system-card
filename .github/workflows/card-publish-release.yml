@@ -21,53 +21,26 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Detect pre-release
-        id: prerelease
-        run: |
-          if [[ "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+- ]]; then
-            echo "is_prerelease=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "is_prerelease=false" >> "$GITHUB_OUTPUT"
-          fi
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          version: 2026.11.14
 
       - name: Validate tag is strictly greater than previous release
-        if: steps.prerelease.outputs.is_prerelease == 'false'
-        run: |
-          CURR="${GITHUB_REF_NAME#v}"
-          PREV=$(git tag --sort=-version:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | grep -v "^${GITHUB_REF_NAME}$" | head -1 || true)
-          if [ -z "$PREV" ]; then
-            echo "No previous release tag found — first release, proceeding."
-            exit 0
-          fi
-          PREV="${PREV#v}"
-          if [ "$PREV" = "$CURR" ]; then
-            echo "Error: v$CURR already exists as a release tag."
-            exit 1
-          fi
-          LOWER=$(printf '%s\n%s\n' "$PREV" "$CURR" | sort -V | head -1)
-          if [ "$LOWER" != "$PREV" ]; then
-            echo "Error: v$CURR is not greater than previous release v$PREV"
-            exit 1
-          fi
-          echo "Tag v$CURR is valid (previous release: v$PREV)"
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: "24.x"
-          cache: npm
+        if: ${{ !contains(github.ref_name, '-') }}
+        run: node scripts/release/validate-tag.mjs "${GITHUB_REF_NAME}"
 
       - uses: ./.github/actions/socket-firewall
         with:
           command: ci
 
-      - run: npm test
+      - run: mise run test
 
       - name: Derive version from tag
         id: version
         run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
       - name: Build production bundle
-        run: npm run build:prod
+        run: mise run build-prod
         env:
           VERSION: ${{ steps.version.outputs.version }}
 
@@ -105,4 +78,4 @@ jobs:
             dist/card.js.intoto.jsonl
           generate_release_notes: true
           draft: true # always a draft — a human publishes from the Releases UI after review
-          prerelease: ${{ steps.prerelease.outputs.is_prerelease }}
+          prerelease: ${{ contains(github.ref_name, '-') }}

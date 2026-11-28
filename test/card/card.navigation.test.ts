@@ -111,7 +111,7 @@ describe("SolarViewCard date navigation", () => {
     it("replay button title follows the last navigation unit", () => {
       const card = createAndMount();
       const title = () =>
-        card.shadowRoot.querySelector('button[data-action="replay"]').getAttribute("title");
+        card.shadowRoot!.querySelector('button[data-action="replay"]')!.getAttribute("title");
       expect(title()).toBe("Replay last 12h");
       clickButton(card, "day-back");
       expect(title()).toBe("Replay last 36d");
@@ -125,7 +125,7 @@ describe("SolarViewCard date navigation", () => {
     it("hour and day steps set the replay span label of their own unit", () => {
       const card = createAndMount();
       const title = () =>
-        card.shadowRoot.querySelector('button[data-action="replay"]').getAttribute("title");
+        card.shadowRoot!.querySelector('button[data-action="replay"]')!.getAttribute("title");
       clickButton(card, "day-back");
       clickButton(card, "hour-back");
       expect(title()).toBe("Replay last 12h");
@@ -138,8 +138,8 @@ describe("SolarViewCard date navigation", () => {
 
     it("replay button uses a circular arrow glyph", () => {
       const card = createAndMount();
-      const btn = card.shadowRoot.querySelector('button[data-action="replay"]');
-      expect(btn.textContent).toBe("↺");
+      const btn = card.shadowRoot!.querySelector('button[data-action="replay"]');
+      expect(btn!.textContent).toBe("↺");
       card.remove();
     });
 
@@ -170,16 +170,20 @@ describe("SolarViewCard date navigation", () => {
       const card = createAndMount();
       clickButton(card, "replay");
       for (const action of timeNavActions) {
-        const btn = card.shadowRoot.querySelector(`button[data-action="${action}"]`);
-        expect(btn.disabled).toBe(true);
+        const btn = card.shadowRoot!.querySelector(`button[data-action="${action}"]`);
+        expect((btn! as HTMLButtonElement).disabled).toBe(true);
       }
-      expect(card.shadowRoot.querySelector('button[data-action="zoom-in"]').disabled).toBe(false);
-      expect(card.shadowRoot.querySelector('button[data-action="replay"]').disabled).toBe(false);
+      expect(
+        card.shadowRoot!.querySelector<HTMLButtonElement>('button[data-action="zoom-in"]')!.disabled
+      ).toBe(false);
+      expect(
+        card.shadowRoot!.querySelector<HTMLButtonElement>('button[data-action="replay"]')!.disabled
+      ).toBe(false);
 
       vi.advanceTimersByTime(138 * 36);
       for (const action of timeNavActions) {
-        const btn = card.shadowRoot.querySelector(`button[data-action="${action}"]`);
-        expect(btn.disabled).toBe(false);
+        const btn = card.shadowRoot!.querySelector(`button[data-action="${action}"]`);
+        expect((btn! as HTMLButtonElement).disabled).toBe(false);
       }
       card.remove();
     });
@@ -247,8 +251,8 @@ describe("SolarViewCard date navigation", () => {
   describe("date and time display", () => {
     it("displays date with time in HH:MM format", () => {
       const card = createAndMount();
-      const dateSpan = card.shadowRoot.querySelector(".date");
-      const text = dateSpan.textContent;
+      const dateSpan = card.shadowRoot!.querySelector(".date");
+      const text = dateSpan!.textContent;
       // Should match YY-MM-DD HH:MM pattern
       expect(text).toMatch(/^\d{2}-\d{2}-\d{2} \d{2}:\d{2}$/);
       card.remove();
@@ -267,8 +271,8 @@ describe("SolarViewCard date navigation", () => {
         "month-forward": "\u22D9",
       };
       for (const [action, expected] of Object.entries(labels)) {
-        const btn = card.shadowRoot.querySelector(`button[data-action="${action}"]`);
-        expect(btn.textContent).toBe(expected);
+        const btn = card.shadowRoot!.querySelector(`button[data-action="${action}"]`);
+        expect(btn!.textContent).toBe(expected);
       }
       card.remove();
     });

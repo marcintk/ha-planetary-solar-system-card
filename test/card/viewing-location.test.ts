@@ -169,7 +169,7 @@ describe("ViewingLocation", () => {
   // (contrast fade, tested below), so a night-sky sunElevDeg is used here to isolate the
   // altitude-only behavior these tests are about.
   const NIGHT_SUN_DEG = -20;
-  const strengthOf = (rgba: string) => Number.parseFloat(rgba.split(",")[3]);
+  const strengthOf = (rgba: string) => Number.parseFloat(rgba.split(",")[3]!);
 
   describe("moonExtinctionTint", () => {
     it("has no strength at the zenith", () => {

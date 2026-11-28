@@ -24,7 +24,7 @@ describe("gallery backoff integration", () => {
     urlCache.clear();
   });
 
-  function createAndMount(config) {
+  function createAndMount(config: { refresh_mins: number }) {
     const card = document.createElement("ha-planetary-solar-system-card-test");
     card.setConfig({ gallery: { mode: "both", sun: true }, ...config });
     document.body.appendChild(card);

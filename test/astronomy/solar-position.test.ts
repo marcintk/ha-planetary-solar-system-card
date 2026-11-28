@@ -143,17 +143,17 @@ describe("computeNextTransitionTime", () => {
     const date = new Date("2026-03-20T00:00:00Z");
     const result = computeNextTransitionTime(0, 0, date);
     expect(result).not.toBeNull();
-    expect(result.time).toBeInstanceOf(Date);
-    expect(typeof result.toMode).toBe("string");
-    expect(result.toMode).toBe("Astronomical Twilight");
+    expect(result!.time).toBeInstanceOf(Date);
+    expect(typeof result!.toMode).toBe("string");
+    expect(result!.toMode).toBe("Astronomical Twilight");
   });
 
   it("returned transition time is within the next 24 hours", () => {
     const date = new Date("2026-03-20T00:00:00Z");
     const result = computeNextTransitionTime(0, 0, date);
     expect(result).not.toBeNull();
-    expect(result.time.getTime()).toBeGreaterThan(date.getTime());
-    expect(result.time.getTime()).toBeLessThan(date.getTime() + 24 * 60 * 60 * 1000);
+    expect(result!.time.getTime()).toBeGreaterThan(date.getTime());
+    expect(result!.time.getTime()).toBeLessThan(date.getTime() + 24 * 60 * 60 * 1000);
   });
 
   it("transition time has sub-minute precision (refined beyond 1-minute bracket)", () => {
@@ -163,7 +163,7 @@ describe("computeNextTransitionTime", () => {
     // If only minute-level precision, seconds would always be 0; binary search gives < 60s error
     // Just verify the time is a valid timestamp (not exactly on the minute)
     // We verify the time is refined by checking elevation is near threshold
-    const elevAtTransition = computeSolarElevationDeg(0, 0, result.time);
+    const elevAtTransition = computeSolarElevationDeg(0, 0, result!.time);
     // The transition is to Astronomical Twilight (boundary at -18°)
     expect(Math.abs(elevAtTransition + 18)).toBeLessThan(0.05);
   });
@@ -181,7 +181,7 @@ describe("computeNextTransitionTime", () => {
     const date = new Date("2026-03-20T05:45:00Z");
     const result = computeNextTransitionTime(0, 0, date);
     expect(result).not.toBeNull();
-    expect(result.toMode).toBe("Day");
+    expect(result!.toMode).toBe("Day");
   });
 });
 

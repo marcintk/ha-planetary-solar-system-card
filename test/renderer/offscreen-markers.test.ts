@@ -3,9 +3,14 @@ import { renderSolarSystem } from "../../src/renderer/index.js";
 import { MARKER_GROUP_ID, renderOffscreenMarkers } from "../../src/renderer/offscreen-markers.js";
 
 // Minimal viewState mock
-function makeViewState(zoomLevel, centerX = 400, centerY = 400, size = null) {
-  const sizes = { 1: 800, 2: 640, 3: 480, 4: 320 };
-  const s = size ?? sizes[zoomLevel];
+function makeViewState(
+  zoomLevel: number,
+  centerX = 400,
+  centerY = 400,
+  size: number | null = null
+) {
+  const sizes: Record<number, number> = { 1: 800, 2: 640, 3: 480, 4: 320 };
+  const s = size ?? sizes[zoomLevel]!;
   return { centerX, centerY, width: s, height: s, zoomLevel };
 }
 
@@ -58,7 +63,7 @@ describe("renderOffscreenMarkers", () => {
     const group = renderOffscreenMarkers(positions, vs);
     const polygon = group.querySelector("polygon");
     expect(polygon).not.toBeNull();
-    expect(polygon.getAttribute("fill")).toBe("#ff0000");
+    expect(polygon!.getAttribute("fill")).toBe("#ff0000");
   });
 
   it("no marker for a planet inside the viewport", () => {
@@ -84,12 +89,12 @@ describe("renderOffscreenMarkers", () => {
     const group = renderOffscreenMarkers(positions, vs);
     const polygon = group.querySelector("polygon");
     expect(polygon).not.toBeNull();
-    const points = polygon
-      .getAttribute("points")
+    const points = polygon!
+      .getAttribute("points")!
       .split(" ")
       .map((pt) => pt.split(",").map(Number));
     for (const [x, y] of points) {
-      expect(Math.hypot(x - 10, y - 10)).toBeLessThan(10);
+      expect(Math.hypot(x! - 10, y! - 10)).toBeLessThan(10);
     }
   });
 
@@ -119,7 +124,7 @@ describe("renderOffscreenMarkers", () => {
     const group = renderOffscreenMarkers(positions, vs);
     const label = group.querySelector("text");
     expect(label).not.toBeNull();
-    expect(label.getAttribute("text-anchor")).toBe("end");
+    expect(label!.getAttribute("text-anchor")).toBe("end");
   });
 });
 
@@ -127,12 +132,15 @@ describe("renderOffscreenMarkers with a non-square card", () => {
   // The SVG viewBox stays square; preserveAspectRatio="xMidYMid meet" letterboxes it
   // inside a non-square element. The visible region in viewBox units is therefore
   // wider (or taller) than viewState.width, and markers belong on ITS edges.
-  function markerPoint(polygon) {
-    const [tip, b1, b2] = polygon
-      .getAttribute("points")
+  function markerPoint(polygon: SVGPolygonElement | null) {
+    const [tip, b1, b2] = polygon!
+      .getAttribute("points")!
       .split(" ")
       .map((pt) => pt.split(",").map(Number));
-    return { x: (tip[0] + (b1[0] + b2[0]) / 2) / 2, y: (tip[1] + (b1[1] + b2[1]) / 2) / 2 };
+    return {
+      x: (tip![0]! + (b1![0]! + b2![0]!) / 2) / 2,
+      y: (tip![1]! + (b1![1]! + b2![1]!) / 2) / 2,
+    };
   }
 
   it("puts the marker on the card edge, not the square viewBox edge, when wide", () => {
@@ -197,9 +205,9 @@ describe("renderSolarSystem().updateMarkers", () => {
   it("reflects a narrower viewport with more offscreen markers on the next call", () => {
     const { svg, updateMarkers } = renderSolarSystem(new Date("2025-06-15"));
     updateMarkers(makeViewState(1));
-    const wideCount = svg.getElementById(MARKER_GROUP_ID).children.length;
+    const wideCount = svg.getElementById(MARKER_GROUP_ID)!.children.length;
     updateMarkers(makeViewState(4));
-    const narrowCount = svg.getElementById(MARKER_GROUP_ID).children.length;
+    const narrowCount = svg.getElementById(MARKER_GROUP_ID)!.children.length;
     expect(narrowCount).toBeGreaterThan(wideCount);
   });
 });

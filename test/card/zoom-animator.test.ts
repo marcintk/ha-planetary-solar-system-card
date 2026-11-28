@@ -11,12 +11,12 @@ describe("ZoomAnimator", () => {
   beforeEach(() => {
     rafCallbacks = [];
     rafId = 0;
-    vi.stubGlobal("requestAnimationFrame", (cb) => {
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
       const id = ++rafId;
       rafCallbacks.push({ id, cb });
       return id;
     });
-    vi.stubGlobal("cancelAnimationFrame", (id) => {
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => {
       rafCallbacks = rafCallbacks.filter((r) => r.id !== id);
     });
   });
@@ -25,7 +25,7 @@ describe("ZoomAnimator", () => {
     vi.restoreAllMocks();
   });
 
-  function flushFrame(timestamp) {
+  function flushFrame(timestamp: number) {
     const pending = [...rafCallbacks];
     rafCallbacks = [];
     for (const r of pending) r.cb(timestamp);

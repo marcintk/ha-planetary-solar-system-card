@@ -44,7 +44,7 @@ export function normalizeHex(color: string): string {
   if (!m) {
     throw new Error(`expected an #rgb or #rrggbb colour, got ${JSON.stringify(color)}`);
   }
-  const h = m[1].toLowerCase();
+  const h = m[1]!.toLowerCase();
   return `#${h.length === 3 ? h.replace(/./g, (c) => c + c) : h}`;
 }
 
@@ -191,7 +191,7 @@ export function verticalAxisIntersections(
       eccentricAnomaly: t,
     };
   });
-  return points[0].y <= points[1].y ? [points[0], points[1]] : [points[1], points[0]];
+  return points[0]!.y <= points[1]!.y ? [points[0]!, points[1]!] : [points[1]!, points[0]!];
 }
 
 export function renderOrbit(

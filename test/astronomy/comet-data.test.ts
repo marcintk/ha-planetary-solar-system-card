@@ -28,11 +28,11 @@ describe("comet-data constants", () => {
   it("Halley's comet is present with correct orbital elements", () => {
     const halley = COMETS.find((c) => c.name === "Halley");
     expect(halley).toBeDefined();
-    expect(halley.semiMajorAxis).toBeCloseTo(17.834, 2);
-    expect(halley.eccentricity).toBeCloseTo(0.967, 3);
-    expect(halley.periodDays).toBe(27510);
-    expect(halley.longitudeOfPerihelion).toBeCloseTo(111.33, 1);
-    expect(halley.meanAnomalyJ2000).toBeCloseTo(38.38, 1);
+    expect(halley!.semiMajorAxis).toBeCloseTo(17.834, 2);
+    expect(halley!.eccentricity).toBeCloseTo(0.967, 3);
+    expect(halley!.periodDays).toBe(27510);
+    expect(halley!.longitudeOfPerihelion).toBeCloseTo(111.33, 1);
+    expect(halley!.meanAnomalyJ2000).toBeCloseTo(38.38, 1);
   });
 
   it("all comets have eccentricity between 0 and 1 (bound orbit)", () => {
@@ -59,6 +59,6 @@ describe("comet-data constants", () => {
 
   it("Halley has a tailLength property", () => {
     const halley = COMETS.find((c) => c.name === "Halley");
-    expect(halley.tailLength).toBeGreaterThan(0);
+    expect(halley!.tailLength).toBeGreaterThan(0);
   });
 });

@@ -72,7 +72,7 @@ describe("renderSeasonOverlay", () => {
     renderSeasonOverlay(svg, "north");
     const defs = svg.querySelector("defs");
     expect(defs).not.toBeNull();
-    expect(defs.querySelectorAll("path").length).toBe(4);
+    expect(defs!.querySelectorAll("path").length).toBe(4);
   });
 
   it("arc paths are identified by season-arc-0 through season-arc-3", () => {
@@ -80,7 +80,7 @@ describe("renderSeasonOverlay", () => {
     renderSeasonOverlay(svg, "north");
     const defs = svg.querySelector("defs");
     for (let i = 0; i < 4; i++) {
-      expect(defs.querySelector(`#season-arc-${i}`)).not.toBeNull();
+      expect(defs!.querySelector(`#season-arc-${i}`)).not.toBeNull();
     }
   });
 
@@ -89,8 +89,8 @@ describe("renderSeasonOverlay", () => {
     renderSeasonOverlay(svg, "north");
     const defs = svg.querySelector("defs");
     for (const i of [0, 1]) {
-      const path = defs.querySelector(`#season-arc-${i}`);
-      expect(path.getAttribute("d")).toMatch(/A \d+ \d+ 0 0 1/);
+      const path = defs!.querySelector(`#season-arc-${i}`);
+      expect(path!.getAttribute("d")).toMatch(/A \d+ \d+ 0 0 1/);
     }
   });
 
@@ -99,8 +99,8 @@ describe("renderSeasonOverlay", () => {
     renderSeasonOverlay(svg, "north");
     const defs = svg.querySelector("defs");
     for (const i of [2, 3]) {
-      const path = defs.querySelector(`#season-arc-${i}`);
-      expect(path.getAttribute("d")).toMatch(/A \d+ \d+ 0 0 0/);
+      const path = defs!.querySelector(`#season-arc-${i}`);
+      expect(path!.getAttribute("d")).toMatch(/A \d+ \d+ 0 0 0/);
     }
   });
 
@@ -109,12 +109,12 @@ describe("renderSeasonOverlay", () => {
     renderSeasonOverlay(svg, "north");
     const defs = svg.querySelector("defs");
 
-    const extractRadius = (path) => {
-      const match = path.getAttribute("d").match(/A ([\d.]+) ([\d.]+)/);
-      return Number(match[1]);
+    const extractRadius = (path: Element) => {
+      const match = path.getAttribute("d")!.match(/A ([\d.]+) ([\d.]+)/);
+      return Number(match![1]);
     };
-    const topRadius = extractRadius(defs.querySelector("#season-arc-0"));
-    const bottomRadius = extractRadius(defs.querySelector("#season-arc-2"));
+    const topRadius = extractRadius(defs!.querySelector("#season-arc-0")!);
+    const bottomRadius = extractRadius(defs!.querySelector("#season-arc-2")!);
     expect(topRadius).toBeLessThan(bottomRadius);
   });
 });
@@ -122,10 +122,10 @@ describe("renderSeasonOverlay", () => {
 describe("renderSeasonOverlay fixed label radius", () => {
   const expectedRadius = MAX_RADIUS + 20;
 
-  function extractRadius(svg) {
+  function extractRadius(svg: SVGSVGElement) {
     const path = svg.querySelector("defs #season-arc-2");
-    const match = path.getAttribute("d").match(/A ([\d.]+) ([\d.]+)/);
-    return Number(match[1]);
+    const match = path!.getAttribute("d")!.match(/A ([\d.]+) ([\d.]+)/);
+    return Number(match![1]);
   }
 
   it("uses fixed radius MAX_RADIUS + 20", () => {
@@ -140,10 +140,10 @@ describe("renderSeasonOverlay fixed label radius", () => {
 });
 
 describe("renderSeasonOverlay ecliptic view", () => {
-  function getArcPaths(svg) {
+  function getArcPaths(svg: SVGSVGElement) {
     return Array.from(svg.querySelectorAll("defs path")).map((p) => p.getAttribute("d"));
   }
-  function getLabels(svg) {
+  function getLabels(svg: SVGSVGElement) {
     return Array.from(svg.querySelectorAll("textPath")).map((tp) => tp.textContent);
   }
 

@@ -4,7 +4,7 @@ describe("src/index.js bootstrap", () => {
   afterEach(() => {
     vi.resetModules();
     vi.unstubAllGlobals();
-    delete window.customCards;
+    delete (window as { customCards?: unknown }).customCards;
   });
 
   it("defines ha-planetary-solar-system-card as a custom element", async () => {
@@ -21,18 +21,18 @@ describe("src/index.js bootstrap", () => {
     expect(Array.isArray(window.customCards)).toBe(true);
     const entry = window.customCards.find((c) => c.type === "ha-planetary-solar-system-card");
     expect(entry).toBeDefined();
-    expect(entry.name).toBe("Solar View Card");
-    expect(typeof entry.description).toBe("string");
+    expect(entry!.name).toBe("Solar View Card");
+    expect(typeof entry!.description).toBe("string");
     // HA card picker renders a live preview only when this is true
-    expect(entry.preview).toBe(true);
+    expect(entry!.preview).toBe(true);
   });
 
   it("appends to a pre-existing window.customCards array", async () => {
     vi.stubGlobal("customElements", { define: vi.fn(), get: vi.fn(() => undefined) });
-    window.customCards = [{ type: "pre-existing-card" }];
+    window.customCards = [{ type: "pre-existing-card" } as (typeof window.customCards)[number]];
     await import("../src/index.js");
     // Must have kept the pre-existing entry and added the new one
     expect(window.customCards.length).toBeGreaterThan(1);
-    expect(window.customCards[0].type).toBe("pre-existing-card");
+    expect(window.customCards[0]!.type).toBe("pre-existing-card");
   });
 });

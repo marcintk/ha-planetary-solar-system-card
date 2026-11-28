@@ -13,7 +13,7 @@ describe("ORBIT_LABEL_AU", () => {
   it.each(PLANETS.map((p) => [p.name] as const))(
     "%s's entry is positive and ordered (minAU <= maxAU)",
     (name) => {
-      const { minAU, maxAU } = ORBIT_LABEL_AU[name];
+      const { minAU, maxAU } = ORBIT_LABEL_AU[name]!;
       expect(minAU).toBeGreaterThan(0);
       expect(maxAU).toBeGreaterThan(0);
       expect(minAU).toBeLessThanOrEqual(maxAU);

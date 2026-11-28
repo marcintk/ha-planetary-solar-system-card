@@ -4,6 +4,15 @@ import { urlCache } from "../../src/card/gallery/url-cache.js";
 
 const TEST_CARD_TAG = "ha-planetary-solar-system-card-test";
 
+// biome-ignore lint/suspicious/noExplicitAny: card tests deliberately reach into private state.
+export type TestCard = HTMLElement & Record<string, any>;
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ha-planetary-solar-system-card-test": TestCard;
+  }
+}
+
 // Any mounted card with gallery.mode != "none" fetches in the background from
 // connectedCallback, even in describes that never stub fetch. Left unstubbed, that's a real
 // network call — works in CI (real internet) but not locally, and a slow one can resolve
@@ -17,7 +26,7 @@ const TEST_CARD_TAG = "ha-planetary-solar-system-card-test";
 // every await. Default it to succeed on the next microtask for every test; pass one boolean
 // per attempt to control retries (e.g. stubImagePreload(false, true) — first attempt fails,
 // the sun retry succeeds); the last value repeats for any further attempt.
-export function stubImagePreload(...results) {
+export function stubImagePreload(...results: boolean[]) {
   let calls = 0;
   vi.stubGlobal(
     "Image",
@@ -52,43 +61,43 @@ export function setupCardTest() {
   });
 }
 
-export function createAndMount(config) {
+export function createAndMount(config?: Record<string, unknown>) {
   const card = document.createElement(TEST_CARD_TAG);
   if (config) card.setConfig(config);
   document.body.appendChild(card);
   return card;
 }
 
-export function getCardCss(card) {
-  return Array.from(card.shadowRoot.adoptedStyleSheets, (sheet) =>
+export function getCardCss(card: TestCard) {
+  return Array.from(card.shadowRoot!.adoptedStyleSheets, (sheet) =>
     Array.from(sheet.cssRules, (rule) => rule.cssText).join("\n")
   ).join("\n");
 }
 
-export function clickButton(card, action) {
-  const btn = card.shadowRoot.querySelector(`button[data-action="${action}"]`);
-  btn.click();
+export function clickButton(card: TestCard, action: string) {
+  const btn = card.shadowRoot!.querySelector(`button[data-action="${action}"]`);
+  (btn! as HTMLElement).click();
 }
 
 // Drives a real pointer drag across the SVG. A zero delta taps without moving — pointerdown
 // fires on every tap (planet clicks included), which must not count as taking the view over.
-export function dragView(card, dx = 0, dy = 0) {
-  const svg = card.shadowRoot.querySelector("#solar-view svg");
-  svg.setPointerCapture = () => {};
-  svg.releasePointerCapture = () => {};
-  svg.dispatchEvent(new PointerEvent("pointerdown", { clientX: 200, clientY: 200 }));
+export function dragView(card: TestCard, dx = 0, dy = 0) {
+  const svg = card.shadowRoot!.querySelector("#solar-view svg");
+  svg!.setPointerCapture = () => {};
+  svg!.releasePointerCapture = () => {};
+  svg!.dispatchEvent(new PointerEvent("pointerdown", { clientX: 200, clientY: 200 }));
   if (dx || dy) {
-    svg.dispatchEvent(new PointerEvent("pointermove", { clientX: 200 + dx, clientY: 200 + dy }));
+    svg!.dispatchEvent(new PointerEvent("pointermove", { clientX: 200 + dx, clientY: 200 + dy }));
   }
-  svg.dispatchEvent(new PointerEvent("pointerup", { clientX: 200 + dx, clientY: 200 + dy }));
+  svg!.dispatchEvent(new PointerEvent("pointerup", { clientX: 200 + dx, clientY: 200 + dy }));
 }
 
-export function getSvgViewBox(card) {
-  const svg = card.shadowRoot.querySelector("#solar-view svg");
-  return svg.getAttribute("viewBox");
+export function getSvgViewBox(card: TestCard) {
+  const svg = card.shadowRoot!.querySelector("#solar-view svg");
+  return svg!.getAttribute("viewBox");
 }
 
-export function parseViewBox(card) {
-  const parts = getSvgViewBox(card).split(" ").map(Number);
+export function parseViewBox(card: TestCard) {
+  const parts = getSvgViewBox(card)!.split(" ").map(Number);
   return { minX: parts[0], minY: parts[1], width: parts[2], height: parts[3] };
 }

@@ -8,7 +8,7 @@ describe("planet-data constants", () => {
 
   it("planets are ordered by AU distance", () => {
     for (let i = 1; i < PLANETS.length; i++) {
-      expect(PLANETS[i].au).toBeGreaterThan(PLANETS[i - 1].au);
+      expect(PLANETS[i]!.au).toBeGreaterThan(PLANETS[i - 1]!.au);
     }
   });
 
@@ -34,7 +34,7 @@ describe("planet-data constants", () => {
 
   it("Earth has AU of 1.0", () => {
     const earth = PLANETS.find((p) => p.name === "Earth");
-    expect(earth.au).toBe(1.0);
+    expect(earth!.au).toBe(1.0);
   });
 
   it("MOON carries only what the renderer draws with", () => {

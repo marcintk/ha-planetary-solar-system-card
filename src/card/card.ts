@@ -302,7 +302,7 @@ export class SolarViewCard extends LitElement {
       if (theme.vars[varName] === null) {
         this.style.removeProperty(varName);
       } else {
-        this.style.setProperty(varName, theme.vars[varName]);
+        this.style.setProperty(varName, theme.vars[varName]!);
       }
     }
   }

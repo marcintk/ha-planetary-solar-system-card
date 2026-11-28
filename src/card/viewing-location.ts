@@ -32,16 +32,16 @@ function toHex(channel: number): string {
 export function skyBackgroundForElevation(elevDeg: number): string {
   const first = SKY_ANCHORS[0];
   const last = SKY_ANCHORS[SKY_ANCHORS.length - 1];
-  if (elevDeg >= first.elevDeg) return rgbToHex(first.rgb);
-  if (elevDeg < last.elevDeg) return rgbToHex(NIGHT_RGB);
+  if (elevDeg >= first!.elevDeg) return rgbToHex(first!.rgb);
+  if (elevDeg < last!.elevDeg) return rgbToHex(NIGHT_RGB);
 
   for (let i = 0; i < SKY_ANCHORS.length - 1; i++) {
     const hi = SKY_ANCHORS[i];
     const lo = SKY_ANCHORS[i + 1];
-    if (elevDeg <= hi.elevDeg && elevDeg >= lo.elevDeg) {
-      const t = (hi.elevDeg - elevDeg) / (hi.elevDeg - lo.elevDeg);
+    if (elevDeg <= hi!.elevDeg && elevDeg >= lo!.elevDeg) {
+      const t = (hi!.elevDeg - elevDeg) / (hi!.elevDeg - lo!.elevDeg);
       const rgb: [number, number, number] = [0, 1, 2].map(
-        (c) => hi.rgb[c] + t * (lo.rgb[c] - hi.rgb[c])
+        (c) => hi!.rgb[c]! + t * (lo!.rgb[c]! - hi!.rgb[c]!)
       ) as [number, number, number];
       return rgbToHex(rgb);
     }
@@ -99,7 +99,7 @@ const EXTINCTION_RAMP_COEFFICIENT = 0.004;
 //
 // Reuses the same day/night luma extremes as the sky wash rather than a second calibrated curve:
 // the two washes already agree on what "day" and "night" brightness mean, so the fade should too.
-const DAY_LUMA = luma(SKY_ANCHORS[0].rgb);
+const DAY_LUMA = luma(SKY_ANCHORS[0]!.rgb);
 const NIGHT_LUMA = luma(NIGHT_RGB);
 
 function luma(rgb: readonly [number, number, number]): number {

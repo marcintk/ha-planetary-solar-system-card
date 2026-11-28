@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clickButton, dragView, setupCardTest } from "./helpers.js";
+import { clickButton, dragView, setupCardTest, type TestCard } from "./helpers.js";
 
 setupCardTest();
 
@@ -28,7 +28,7 @@ describe("SolarViewCard automatic behaviour", () => {
 
     // Both behaviours are observed through what one refresh tick does, never through a flag:
     // auto_cycle is alive if the tick pulled the date to now, auto_zoom if it moved the level.
-    function runOneTick(card) {
+    function runOneTick(card: TestCard) {
       const zoomBefore = card._zoom.zoomLevel;
       vi.advanceTimersByTime(TICK_MS);
       return {
@@ -102,7 +102,7 @@ describe("SolarViewCard automatic behaviour", () => {
     describe("replay", () => {
       // Replay runs 36 steps inside 5s, so with the default 60s refresh a tick lands mid-replay
       // roughly 8% of the time. Start it 3s before the tick to hit that window deterministically.
-      function startReplayJustBeforeATick(card) {
+      function startReplayJustBeforeATick(card: TestCard) {
         vi.advanceTimersByTime(57000);
         clickButton(card, "replay");
         vi.advanceTimersByTime(3100);

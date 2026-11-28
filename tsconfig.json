@@ -1,14 +1,14 @@
 {
+  "$schema": "https://json.schemastore.org/tsconfig",
   "compilerOptions": {
     "moduleResolution": "bundler",
     "strict": true,
     "skipLibCheck": true,
     "target": "ES2022",
-    "lib": ["ES2022", "DOM"],
     "module": "ESNext",
-    "experimentalDecorators": true,
-    "useDefineForClassFields": false
+    "lib": ["ES2022", "DOM"],
+    "noUncheckedIndexedAccess": true,
+    "types": ["node"]
   },
-  "include": ["src/**/*.ts"],
-  "exclude": ["node_modules", "dist"]
+  "include": ["src/**/*", "test/**/*", "globals.d.ts"]
 }

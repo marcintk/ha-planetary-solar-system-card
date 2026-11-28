@@ -111,7 +111,7 @@ export function renderSeasonOverlay(
       startOffset: "50%",
       "text-anchor": "middle",
     });
-    textPath.textContent = season.name;
+    textPath.textContent = season.name!;
     text.appendChild(textPath);
     svg.appendChild(text);
   });

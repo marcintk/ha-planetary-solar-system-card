@@ -80,8 +80,8 @@ describe("getMoonSkyAngles vs a published Moon pass", () => {
       (p) => getMoonSkyAngles(new Date(p.utc), lat, lon).parallacticDeg
     );
     expect(rise).toBeLessThan(0);
-    expect(Math.abs(transit)).toBeLessThan(1);
+    expect(Math.abs(transit!)).toBeLessThan(1);
     expect(set).toBeGreaterThan(0);
-    expect(set - rise).toBeGreaterThan(100);
+    expect(set! - rise!).toBeGreaterThan(100);
   });
 });

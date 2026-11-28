@@ -13,22 +13,22 @@ describe("calculatePlanetPosition", () => {
   const earth = PLANETS.find((p) => p.name === "Earth");
 
   it("returns a value between 0 and 2π", () => {
-    const angle = calculatePlanetPosition(earth, new Date("2024-06-15"));
+    const angle = calculatePlanetPosition(earth!, new Date("2024-06-15"));
     expect(angle).toBeGreaterThanOrEqual(0);
     expect(angle).toBeLessThan(2 * Math.PI);
   });
 
   it("returns different positions for different dates", () => {
-    const a1 = calculatePlanetPosition(earth, new Date("2024-01-01"));
-    const a2 = calculatePlanetPosition(earth, new Date("2024-07-01"));
+    const a1 = calculatePlanetPosition(earth!, new Date("2024-01-01"));
+    const a2 = calculatePlanetPosition(earth!, new Date("2024-07-01"));
     expect(a1).not.toBeCloseTo(a2, 1);
   });
 
   it("returns similar position after one full orbit", () => {
     const d1 = new Date("2024-01-01");
-    const d2 = new Date(d1.getTime() + earth.periodDays * 86400000);
-    const a1 = calculatePlanetPosition(earth, d1);
-    const a2 = calculatePlanetPosition(earth, d2);
+    const d2 = new Date(d1.getTime() + earth!.periodDays * 86400000);
+    const a1 = calculatePlanetPosition(earth!, d1);
+    const a2 = calculatePlanetPosition(earth!, d2);
     expect(a1).toBeCloseTo(a2, 1);
   });
 
@@ -43,7 +43,7 @@ describe("calculatePlanetPosition", () => {
 
   it("returns 0–2π for outer planets (slow movers)", () => {
     const neptune = PLANETS.find((p) => p.name === "Neptune");
-    const angle = calculatePlanetPosition(neptune, new Date("2026-02-14"));
+    const angle = calculatePlanetPosition(neptune!, new Date("2026-02-14"));
     expect(angle).toBeGreaterThanOrEqual(0);
     expect(angle).toBeLessThan(2 * Math.PI);
   });
@@ -54,7 +54,7 @@ describe("calculatePlanetOrbit", () => {
   const mercury = PLANETS.find((p) => p.name === "Mercury");
 
   it("returns an object with angle, radius, and trueAnomaly", () => {
-    const result = calculatePlanetOrbit(earth, new Date("2024-06-15"));
+    const result = calculatePlanetOrbit(earth!, new Date("2024-06-15"));
     expect(result).toHaveProperty("angle");
     expect(result).toHaveProperty("radius");
     expect(result).toHaveProperty("trueAnomaly");
@@ -62,17 +62,17 @@ describe("calculatePlanetOrbit", () => {
 
   it("angle matches calculatePlanetPosition for the same planet/date", () => {
     const date = new Date("2026-02-14");
-    const { angle } = calculatePlanetOrbit(mercury, date);
-    expect(angle).toBe(calculatePlanetPosition(mercury, date));
+    const { angle } = calculatePlanetOrbit(mercury!, date);
+    expect(angle).toBe(calculatePlanetPosition(mercury!, date));
   });
 
   it("returns radius within orbital bounds [au*(1-e), au*(1+e)]", () => {
     const dates = [new Date("2020-01-01"), new Date("2024-06-15"), new Date("2026-03-15")];
-    const perihelion = mercury.au * (1 - mercury.eccentricity);
-    const aphelion = mercury.au * (1 + mercury.eccentricity);
+    const perihelion = mercury!.au * (1 - mercury!.eccentricity);
+    const aphelion = mercury!.au * (1 + mercury!.eccentricity);
 
     for (const date of dates) {
-      const { radius } = calculatePlanetOrbit(mercury, date);
+      const { radius } = calculatePlanetOrbit(mercury!, date);
       expect(radius).toBeGreaterThanOrEqual(perihelion - 0.001);
       expect(radius).toBeLessThanOrEqual(aphelion + 0.001);
     }
@@ -86,7 +86,7 @@ describe("calculatePlanetOrbit", () => {
       new Date("2024-10-01"),
     ];
     const spread = (planet: typeof earth) => {
-      const radii = dates.map((d) => calculatePlanetOrbit(planet, d).radius);
+      const radii = dates.map((d) => calculatePlanetOrbit(planet!, d).radius);
       return Math.max(...radii) - Math.min(...radii);
     };
     expect(spread(mercury)).toBeGreaterThan(spread(earth));
@@ -179,56 +179,56 @@ describe("calculateCometPosition", () => {
   const halley = COMETS.find((c) => c.name === "Halley");
 
   it("returns an object with angle, radius, and trueAnomaly", () => {
-    const result = calculateCometPosition(halley, new Date("2024-06-15"));
+    const result = calculateCometPosition(halley!, new Date("2024-06-15"));
     expect(result).toHaveProperty("angle");
     expect(result).toHaveProperty("radius");
     expect(result).toHaveProperty("trueAnomaly");
   });
 
   it("returns angle between 0 and 2π", () => {
-    const { angle } = calculateCometPosition(halley, new Date("2024-06-15"));
+    const { angle } = calculateCometPosition(halley!, new Date("2024-06-15"));
     expect(angle).toBeGreaterThanOrEqual(0);
     expect(angle).toBeLessThan(2 * Math.PI);
   });
 
   it("returns radius within orbital bounds [a*(1-e), a*(1+e)]", () => {
     const dates = [new Date("2020-01-01"), new Date("2024-06-15"), new Date("2026-03-15")];
-    const perihelion = halley.semiMajorAxis * (1 - halley.eccentricity);
-    const aphelion = halley.semiMajorAxis * (1 + halley.eccentricity);
+    const perihelion = halley!.semiMajorAxis * (1 - halley!.eccentricity);
+    const aphelion = halley!.semiMajorAxis * (1 + halley!.eccentricity);
 
     for (const date of dates) {
-      const { radius } = calculateCometPosition(halley, date);
+      const { radius } = calculateCometPosition(halley!, date);
       expect(radius).toBeGreaterThanOrEqual(perihelion - 0.01);
       expect(radius).toBeLessThanOrEqual(aphelion + 0.01);
     }
   });
 
   it("trueAnomaly is a finite number", () => {
-    const { trueAnomaly } = calculateCometPosition(halley, new Date("2024-06-15"));
+    const { trueAnomaly } = calculateCometPosition(halley!, new Date("2024-06-15"));
     expect(Number.isFinite(trueAnomaly)).toBe(true);
   });
 
   it("returns consistent results for the same date", () => {
     const date = new Date("2024-06-15");
-    const r1 = calculateCometPosition(halley, date);
-    const r2 = calculateCometPosition(halley, date);
+    const r1 = calculateCometPosition(halley!, date);
+    const r2 = calculateCometPosition(halley!, date);
     expect(r1.angle).toBe(r2.angle);
     expect(r1.radius).toBe(r2.radius);
     expect(r1.trueAnomaly).toBe(r2.trueAnomaly);
   });
 
   it("returns different positions for different dates", () => {
-    const r1 = calculateCometPosition(halley, new Date("2024-01-01"));
-    const r2 = calculateCometPosition(halley, new Date("2024-07-01"));
+    const r1 = calculateCometPosition(halley!, new Date("2024-01-01"));
+    const r2 = calculateCometPosition(halley!, new Date("2024-07-01"));
     const different = r1.angle !== r2.angle || r1.radius !== r2.radius;
     expect(different).toBe(true);
   });
 
   it("returns similar position after one full orbital period", () => {
     const d1 = new Date("2024-01-01");
-    const d2 = new Date(d1.getTime() + halley.periodDays * 86400000);
-    const r1 = calculateCometPosition(halley, d1);
-    const r2 = calculateCometPosition(halley, d2);
+    const d2 = new Date(d1.getTime() + halley!.periodDays * 86400000);
+    const r1 = calculateCometPosition(halley!, d1);
+    const r2 = calculateCometPosition(halley!, d2);
     expect(r1.angle).toBeCloseTo(r2.angle, 1);
     expect(r1.radius).toBeCloseTo(r2.radius, 1);
   });

@@ -16,6 +16,8 @@ const zeroDebugStats: SourceDebugStats = {
   failures: 0,
   retries: 0,
   expired: 0,
+  cacheHits: 0,
+  backoffs: 0,
   elapsed: null,
   lastAttemptAt: null,
 };
@@ -28,15 +30,21 @@ function galleryViewModel(overrides: Partial<GalleryViewModel> = {}): GalleryVie
     imageDate: null,
     imageLoaded: false,
     showStrip: false,
+    nothingDrawable: false,
     thumbnails: [],
-    navButtonVisible: false,
-    debugStats: { earth: zeroDebugStats, sun: zeroDebugStats },
+    debugStats: {
+      mymoon: zeroDebugStats,
+      moon: zeroDebugStats,
+      sun: zeroDebugStats,
+      "earth-url": zeroDebugStats,
+      "earth-img": zeroDebugStats,
+    },
     debugStartedAt: Date.now(),
     ...overrides,
   };
 }
 
-function renderToDOM(result) {
+function renderToDOM(result: unknown) {
   const div = document.createElement("div");
   render(result, div);
   return div;
@@ -76,7 +84,7 @@ describe("buildStatusBar", () => {
       )
     );
     const leftSpan = root.querySelector(".status-bar span:first-child");
-    expect(leftSpan.textContent).toMatch(/London \| .+ \(-?\d+°\)/);
+    expect(leftSpan!.textContent).toMatch(/London \| .+ \(-?\d+°\)/);
   });
 
   it("left span includes the Moon's altitude alongside the Sun's", () => {
@@ -88,7 +96,7 @@ describe("buildStatusBar", () => {
       )
     );
     const leftSpan = root.querySelector(".status-bar span:first-child");
-    expect(leftSpan.textContent).toMatch(/London \| .+ \(-?\d+°\) \| Moon \(-?\d+°\)/);
+    expect(leftSpan!.textContent).toMatch(/London \| .+ \(-?\d+°\) \| Moon \(-?\d+°\)/);
   });
 
   it("includes Next: span when a transition exists within 24h", () => {
@@ -101,7 +109,7 @@ describe("buildStatusBar", () => {
     );
     const spans = root.querySelectorAll(".status-bar span");
     expect(spans.length).toBe(2);
-    expect(spans[1].textContent).toMatch(/^Next: .+ \(\d{2}:\d{2}\)$/);
+    expect(spans[1]!.textContent).toMatch(/^Next: .+ \(\d{2}:\d{2}\)$/);
   });
 
   it("appends the zone offset to the Next span when the zone is longitude-derived", () => {
@@ -113,7 +121,7 @@ describe("buildStatusBar", () => {
       )
     );
     const spans = root.querySelectorAll(".status-bar span");
-    expect(spans[1].textContent).toMatch(/^Next: .+ \(\d{2}:\d{2} GMT-6\)$/);
+    expect(spans[1]!.textContent).toMatch(/^Next: .+ \(\d{2}:\d{2} GMT-6\)$/);
   });
 
   it("omits the zone offset when the zone came from HA config", () => {
@@ -125,7 +133,7 @@ describe("buildStatusBar", () => {
       )
     );
     const spans = root.querySelectorAll(".status-bar span");
-    expect(spans[1].textContent).toMatch(/^Next: .+ \(\d{2}:\d{2}\)$/);
+    expect(spans[1]!.textContent).toMatch(/^Next: .+ \(\d{2}:\d{2}\)$/);
   });
 
   it("renders only one span when no transition found (polar night)", () => {
@@ -149,20 +157,20 @@ describe("buildStatusBar", () => {
       )
     );
     const leftSpan = root.querySelector(".status-bar span:first-child");
-    expect(leftSpan.textContent).toContain("|");
+    expect(leftSpan!.textContent).toContain("|");
   });
 
   it("formats the Next span using UTC when timezone is null", () => {
     const root = renderToDOM(
       buildStatusBar(
-        { lat: 51.5, lon: -0.1, timezone: null, zoneOverride: false },
+        { lat: 51.5, lon: -0.1, timezone: null as unknown as string, zoneOverride: false },
         "Somewhere",
         new Date("2026-03-05T12:00:00Z")
       )
     );
     const spans = root.querySelectorAll(".status-bar span");
     expect(spans.length).toBe(2);
-    expect(spans[1].textContent).toMatch(/^Next: .+ \(\d{2}:\d{2}\)$/);
+    expect(spans[1]!.textContent).toMatch(/^Next: .+ \(\d{2}:\d{2}\)$/);
   });
 });
 
@@ -245,7 +253,7 @@ describe("buildImageStatusBar", () => {
     const root = renderToDOM(
       buildImageStatusBar("earth", "26-08-10 18:49", new Date("2026-08-10T18:49:00Z"), now, true)
     );
-    expect(root.querySelector(".status-bar span").textContent).toContain(
+    expect(root.querySelector(".status-bar span")!.textContent).toContain(
       "EARTH · NOAA DSCOVR EPIC"
     );
   });
@@ -254,14 +262,14 @@ describe("buildImageStatusBar", () => {
     const root = renderToDOM(
       buildImageStatusBar("sun", "26-08-12 11:55", new Date("2026-08-12T11:55:00Z"), now, true)
     );
-    expect(root.querySelector(".status-bar span").textContent).toContain("SUN · NASA SDO HMI");
+    expect(root.querySelector(".status-bar span")!.textContent).toContain("SUN · NASA SDO HMI");
   });
 
   it("includes the absolute date text and relative age, verb 'captured' for earth", () => {
     const root = renderToDOM(
       buildImageStatusBar("earth", "26-08-11 06:00", new Date("2026-08-11T06:00:00Z"), now, true)
     );
-    expect(root.querySelector(".status-bar span").textContent).toBe(
+    expect(root.querySelector(".status-bar span")!.textContent).toBe(
       "EARTH · NOAA DSCOVR EPIC · captured 26-08-11 06:00 · 30h ago"
     );
   });
@@ -272,7 +280,7 @@ describe("buildImageStatusBar", () => {
     const root = renderToDOM(
       buildImageStatusBar("moon", "26-08-12 11:00", new Date("2026-08-12T11:00:00Z"), now, true)
     );
-    expect(root.querySelector(".status-bar span").textContent).toBe(
+    expect(root.querySelector(".status-bar span")!.textContent).toBe(
       "MOON · NASA SVS · rendered 26-08-12 11:00 · 1h ago"
     );
   });
@@ -281,7 +289,7 @@ describe("buildImageStatusBar", () => {
     const root = renderToDOM(
       buildImageStatusBar("mymoon", "26-08-12 11:00", new Date("2026-08-12T11:00:00Z"), now, true)
     );
-    expect(root.querySelector(".status-bar span").textContent).toBe(
+    expect(root.querySelector(".status-bar span")!.textContent).toBe(
       "MOON · NASA SVS · rendered 26-08-12 11:00 · 1h ago"
     );
   });
@@ -290,7 +298,7 @@ describe("buildImageStatusBar", () => {
     const root = renderToDOM(
       buildImageStatusBar("sun", "26-08-12 11:55", new Date("2026-08-12T11:55:00Z"), now, true)
     );
-    expect(root.querySelector(".status-bar span").textContent).toBe(
+    expect(root.querySelector(".status-bar span")!.textContent).toBe(
       "SUN · NASA SDO HMI · captured 26-08-12 11:55 · 5m ago"
     );
   });
@@ -299,7 +307,7 @@ describe("buildImageStatusBar", () => {
     const root = renderToDOM(
       buildImageStatusBar("sun", "26-08-12 11:55", new Date("2026-08-12T11:55:00Z"), now, false)
     );
-    expect(root.querySelector(".status-bar span").textContent).toBe(
+    expect(root.querySelector(".status-bar span")!.textContent).toBe(
       "SUN · NASA SDO HMI · loading…"
     );
   });
@@ -318,14 +326,14 @@ describe("buildStatusBarView", () => {
         currentDate
       )
     );
-    expect(root.querySelector(".status-bar span").textContent).toBe("Feed unavailable");
+    expect(root.querySelector(".status-bar span")!.textContent).toBe("Feed unavailable");
   });
 
   it("delegates to buildStatusBar when panelSource is 'none'", () => {
     const root = renderToDOM(
       buildStatusBarView(galleryViewModel(), locationData, "London", currentDate)
     );
-    expect(root.querySelector(".status-bar span:first-child").textContent).toMatch(/^London \|/);
+    expect(root.querySelector(".status-bar span:first-child")!.textContent).toMatch(/^London \|/);
   });
 
   it("delegates to buildImageStatusBar with a formatted date when panelSource is an image source", () => {
@@ -338,7 +346,7 @@ describe("buildStatusBarView", () => {
         currentDate
       )
     );
-    expect(root.querySelector(".status-bar span").textContent).toContain(formatDate(imageDate));
+    expect(root.querySelector(".status-bar span")!.textContent).toContain(formatDate(imageDate));
   });
 
   it("passes an empty date text to buildImageStatusBar when imageDate is null", () => {
@@ -350,7 +358,7 @@ describe("buildStatusBarView", () => {
         currentDate
       )
     );
-    expect(root.querySelector(".status-bar span").textContent).toBe(
+    expect(root.querySelector(".status-bar span")!.textContent).toBe(
       "SUN · NASA SDO HMI · loading…"
     );
   });

@@ -90,7 +90,7 @@ export class ImageResolver {
     );
     return pending.map((source, i) => {
       this._inFlight[source] = false;
-      return { source, result: settled[i] };
+      return { source, result: settled[i]! };
     });
   }
 }

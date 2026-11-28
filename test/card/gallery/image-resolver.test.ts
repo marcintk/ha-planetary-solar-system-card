@@ -111,7 +111,7 @@ describe("ImageResolver", () => {
 
       const [outcome] = await resolver.resolveAll(["sun"]);
 
-      expect(outcome.result.status).toBe("rejected");
+      expect(outcome!.result.status).toBe("rejected");
       expect(resolver.failureCount("sun")).toBeGreaterThan(0);
     });
 
@@ -140,7 +140,7 @@ describe("ImageResolver", () => {
 
       const [outcome] = await resolver.resolveAll(["moon"]);
 
-      expect(outcome.result.status).toBe("rejected");
+      expect(outcome!.result.status).toBe("rejected");
       expect(resolver.isPermanentlyUnavailable("moon")).toBe(true);
       expect(resolver.isPermanentlyUnavailable("mymoon")).toBe(false);
       expect(resolver.isPermanentlyUnavailable("sun")).toBe(false);
@@ -155,8 +155,8 @@ describe("ImageResolver", () => {
 
         const [outcome] = await resolver.resolveAll([source]);
 
-        expect(outcome.result.status).toBe("rejected");
-        expect((outcome.result as PromiseRejectedResult).reason.message).toBe(
+        expect(outcome!.result.status).toBe("rejected");
+        expect((outcome!.result as PromiseRejectedResult).reason.message).toBe(
           `${source} is in cooldown after repeated failures`
         );
       }

@@ -161,13 +161,13 @@ export class GalleryController {
     if (this._mode !== "slide") return this._sources;
     return this._availableSlideIndices(0)
       .slice(0, 1)
-      .map((index) => this._sources[index]);
+      .map((index) => this._sources[index]!);
   }
 
   private _availableSlideIndices(firstOffset: number): number[] {
     return this._sources
       .map((_, step) => (this._slideIndex + firstOffset + step) % this._sources.length)
-      .filter((index) => !this._availability.isUnavailable(this._sources[index]));
+      .filter((index) => !this._availability.isUnavailable(this._sources[index]!));
   }
 
   // position defaults to "overlay" (the strip must hide there, since it floats over the

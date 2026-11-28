@@ -16,8 +16,8 @@ describe("Bodies never visually overlap at conjunction", () => {
     const venus = positions.find((p) => p.name === "Venus");
     const venusPlanet = PLANETS.find((p) => p.name === "Venus");
 
-    const dist = Math.hypot(moon.x - venus.x, moon.y - venus.y);
-    const minSeparation = MOON.size + venusPlanet.size;
+    const dist = Math.hypot(moon!.x - venus!.x, moon!.y - venus!.y);
+    const minSeparation = MOON.size + venusPlanet!.size;
 
     expect(dist).toBeGreaterThan(minSeparation);
   });
@@ -33,8 +33,8 @@ describe("Bodies never visually overlap at conjunction", () => {
     const saturn = positions.find((p) => p.name === "Saturn");
     const jupiterPlanet = PLANETS.find((p) => p.name === "Jupiter");
 
-    const dist = Math.hypot(jupiter.x - saturn.x, jupiter.y - saturn.y);
-    const minSeparation = jupiterPlanet.size + SATURN_RING_OUTER_RADIUS;
+    const dist = Math.hypot(jupiter!.x - saturn!.x, jupiter!.y - saturn!.y);
+    const minSeparation = jupiterPlanet!.size + SATURN_RING_OUTER_RADIUS;
 
     expect(dist).toBeGreaterThan(minSeparation);
   });

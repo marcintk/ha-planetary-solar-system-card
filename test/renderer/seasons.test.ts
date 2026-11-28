@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderSeasonOverlay } from "../../src/renderer/seasons.js";
 import { MAX_RADIUS, SVG_NS } from "../../src/renderer/svg-utils.js";
-import { requireDefined } from "../../src/require-defined.js";
 
 function createSvg() {
   return document.createElementNS(SVG_NS, "svg");
@@ -73,7 +72,7 @@ describe("renderSeasonOverlay", () => {
     renderSeasonOverlay(svg, "north");
     const defs = svg.querySelector("defs");
     expect(defs).not.toBeNull();
-    expect(requireDefined(defs).querySelectorAll("path").length).toBe(4);
+    expect(defs!.querySelectorAll("path").length).toBe(4);
   });
 
   it("arc paths are identified by season-arc-0 through season-arc-3", () => {
@@ -81,7 +80,7 @@ describe("renderSeasonOverlay", () => {
     renderSeasonOverlay(svg, "north");
     const defs = svg.querySelector("defs");
     for (let i = 0; i < 4; i++) {
-      expect(requireDefined(defs).querySelector(`#season-arc-${i}`)).not.toBeNull();
+      expect(defs!.querySelector(`#season-arc-${i}`)).not.toBeNull();
     }
   });
 
@@ -90,8 +89,8 @@ describe("renderSeasonOverlay", () => {
     renderSeasonOverlay(svg, "north");
     const defs = svg.querySelector("defs");
     for (const i of [0, 1]) {
-      const path = requireDefined(defs).querySelector(`#season-arc-${i}`);
-      expect(requireDefined(path).getAttribute("d")).toMatch(/A \d+ \d+ 0 0 1/);
+      const path = defs!.querySelector(`#season-arc-${i}`);
+      expect(path!.getAttribute("d")).toMatch(/A \d+ \d+ 0 0 1/);
     }
   });
 
@@ -100,8 +99,8 @@ describe("renderSeasonOverlay", () => {
     renderSeasonOverlay(svg, "north");
     const defs = svg.querySelector("defs");
     for (const i of [2, 3]) {
-      const path = requireDefined(defs).querySelector(`#season-arc-${i}`);
-      expect(requireDefined(path).getAttribute("d")).toMatch(/A \d+ \d+ 0 0 0/);
+      const path = defs!.querySelector(`#season-arc-${i}`);
+      expect(path!.getAttribute("d")).toMatch(/A \d+ \d+ 0 0 0/);
     }
   });
 
@@ -111,15 +110,11 @@ describe("renderSeasonOverlay", () => {
     const defs = svg.querySelector("defs");
 
     const extractRadius = (path: Element) => {
-      const match = requireDefined(path.getAttribute("d")).match(/A ([\d.]+) ([\d.]+)/);
-      return Number(requireDefined(match)[1]);
+      const match = path.getAttribute("d")!.match(/A ([\d.]+) ([\d.]+)/);
+      return Number(match![1]);
     };
-    const topRadius = extractRadius(
-      requireDefined(requireDefined(defs).querySelector("#season-arc-0"))
-    );
-    const bottomRadius = extractRadius(
-      requireDefined(requireDefined(defs).querySelector("#season-arc-2"))
-    );
+    const topRadius = extractRadius(defs!.querySelector("#season-arc-0")!);
+    const bottomRadius = extractRadius(defs!.querySelector("#season-arc-2")!);
     expect(topRadius).toBeLessThan(bottomRadius);
   });
 });
@@ -129,10 +124,8 @@ describe("renderSeasonOverlay fixed label radius", () => {
 
   function extractRadius(svg: SVGSVGElement) {
     const path = svg.querySelector("defs #season-arc-2");
-    const match = requireDefined(requireDefined(path).getAttribute("d")).match(
-      /A ([\d.]+) ([\d.]+)/
-    );
-    return Number(requireDefined(match)[1]);
+    const match = path!.getAttribute("d")!.match(/A ([\d.]+) ([\d.]+)/);
+    return Number(match![1]);
   }
 
   it("uses fixed radius MAX_RADIUS + 20", () => {

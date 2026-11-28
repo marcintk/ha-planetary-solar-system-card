@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getMoonEquatorial } from "../../src/astronomy/moon-position.js";
 import { getMoonSkyAngles } from "../../src/astronomy/parallactic.js";
-import { requireDefined } from "../../src/require-defined.js";
 import {
   DATE_KEYS,
   isPlaceholder,
@@ -81,8 +80,8 @@ describe("getMoonSkyAngles vs a published Moon pass", () => {
       (p) => getMoonSkyAngles(new Date(p.utc), lat, lon).parallacticDeg
     );
     expect(rise).toBeLessThan(0);
-    expect(Math.abs(requireDefined(transit))).toBeLessThan(1);
+    expect(Math.abs(transit!)).toBeLessThan(1);
     expect(set).toBeGreaterThan(0);
-    expect(requireDefined(set) - requireDefined(rise)).toBeGreaterThan(100);
+    expect(set! - rise!).toBeGreaterThan(100);
   });
 });

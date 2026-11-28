@@ -1,4 +1,3 @@
-import { requireDefined } from "../../require-defined.js";
 import type { DebugAccumulator, SourceDebugStats } from "./debug-stats.js";
 import { emptyDebugAccumulator, toDebugStats } from "./debug-stats.js";
 import type { SourceResolver } from "./source-resolver.js";
@@ -91,7 +90,7 @@ export class ImageResolver {
     );
     return pending.map((source, i) => {
       this._inFlight[source] = false;
-      return { source, result: requireDefined(settled[i]) };
+      return { source, result: settled[i]! };
     });
   }
 }

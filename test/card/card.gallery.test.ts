@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EPIC_BASE_URL } from "../../src/card/gallery/source-resolver-dscovr-earth.js";
-import { requireDefined } from "../../src/require-defined.js";
 import { clickButton, createAndMount, setupCardTest, type TestCard } from "./helpers.js";
 
 setupCardTest();
@@ -47,10 +46,8 @@ describe("SolarViewCard gallery", () => {
     it("gallery button shows by default with the strip collapsed (no config)", () => {
       const card = document.createElement("ha-planetary-solar-system-card-test");
       document.body.appendChild(card);
-      expect(
-        requireDefined(card.shadowRoot).querySelector('button[data-action="gallery"]')
-      ).toBeTruthy();
-      expect(requireDefined(card.shadowRoot).querySelector(".gallery")).toBeNull();
+      expect(card.shadowRoot!.querySelector('button[data-action="gallery"]')).toBeTruthy();
+      expect(card.shadowRoot!.querySelector(".gallery")).toBeNull();
       card.remove();
     });
 
@@ -62,19 +59,18 @@ describe("SolarViewCard gallery", () => {
         ...real(position),
         nothingDrawable,
       }));
-      const button = () =>
-        requireDefined(card.shadowRoot).querySelector('button[data-action="gallery"]');
+      const button = () => card.shadowRoot!.querySelector('button[data-action="gallery"]');
 
       card._render();
-      expect((requireDefined(button()) as HTMLButtonElement).disabled).toBe(true);
-      expect((requireDefined(button()) as HTMLElement).title).toBe("No images available");
-      (requireDefined(button()) as HTMLElement).click();
-      expect(requireDefined(card.shadowRoot).querySelector(".gallery")).toBeNull();
+      expect((button()! as HTMLButtonElement).disabled).toBe(true);
+      expect((button()! as HTMLElement).title).toBe("No images available");
+      (button()! as HTMLElement).click();
+      expect(card.shadowRoot!.querySelector(".gallery")).toBeNull();
 
       nothingDrawable = false;
       card._render();
-      expect((requireDefined(button()) as HTMLButtonElement).disabled).toBe(false);
-      expect((requireDefined(button()) as HTMLElement).title).toBe("Show image gallery");
+      expect((button()! as HTMLButtonElement).disabled).toBe(false);
+      expect((button()! as HTMLElement).title).toBe("Show image gallery");
       card.remove();
     });
 
@@ -83,17 +79,16 @@ describe("SolarViewCard gallery", () => {
       const card = mountWithGallery({
         gallery: { mode: "closed", mymoon: false, moon: false, earth: true, sun: false },
       });
-      const button = () =>
-        requireDefined(card.shadowRoot).querySelector('button[data-action="gallery"]');
-      expect((requireDefined(button()) as HTMLButtonElement).disabled).toBe(false);
-      expect((requireDefined(button()) as HTMLElement).title).toBe("Show image gallery");
+      const button = () => card.shadowRoot!.querySelector('button[data-action="gallery"]');
+      expect((button()! as HTMLButtonElement).disabled).toBe(false);
+      expect((button()! as HTMLElement).title).toBe("Show image gallery");
 
       for (let i = 0; i < 5; i++) card._gallery._resolver.recordFailure("earth");
       card._render();
 
       expect(card._gallery.viewModel("below").nothingDrawable).toBe(true);
-      expect((requireDefined(button()) as HTMLButtonElement).disabled).toBe(true);
-      expect((requireDefined(button()) as HTMLElement).title).toBe("No images available");
+      expect((button()! as HTMLButtonElement).disabled).toBe(true);
+      expect((button()! as HTMLElement).title).toBe("No images available");
       card.remove();
     });
 
@@ -103,7 +98,7 @@ describe("SolarViewCard gallery", () => {
       clickButton(card, "gallery");
       await flush();
 
-      const tiles = [...requireDefined(card.shadowRoot).querySelectorAll(".gallery > *")];
+      const tiles = [...card.shadowRoot!.querySelectorAll(".gallery > *")];
       expect(tiles.map((t) => t.getAttribute("data-source"))).toEqual(["mymoon"]);
       card.remove();
     });
@@ -114,7 +109,7 @@ describe("SolarViewCard gallery", () => {
       const card = createAndMount({
         gallery: { mode: "open", sun: true, moon: true, mymoon: true },
       });
-      const order = [...requireDefined(card.shadowRoot).querySelectorAll(".gallery > *")].map((t) =>
+      const order = [...card.shadowRoot!.querySelectorAll(".gallery > *")].map((t) =>
         t.getAttribute("data-source")
       );
       expect(order).toEqual(["mymoon", "moon", "sun"]);
@@ -127,7 +122,7 @@ describe("SolarViewCard gallery", () => {
       const card = createAndMount({
         gallery: { mode: "open", mymoon: true, moon: true, earth: true, sun: true },
       });
-      const tiles = [...requireDefined(card.shadowRoot).querySelectorAll(".gallery > *")];
+      const tiles = [...card.shadowRoot!.querySelectorAll(".gallery > *")];
       expect(tiles.map((t) => t.tagName)).toEqual(["BUTTON", "BUTTON", "BUTTON", "BUTTON"]);
       card.remove();
     });
@@ -148,13 +143,9 @@ describe("SolarViewCard gallery", () => {
       });
       document.body.appendChild(card);
       await vi.advanceTimersByTimeAsync(0);
+      expect(card.shadowRoot!.querySelector('[data-source="mymoon"] img')).toBeNull();
       expect(
-        requireDefined(card.shadowRoot).querySelector('[data-source="mymoon"] img')
-      ).toBeNull();
-      expect(
-        requireDefined(
-          requireDefined(card.shadowRoot).querySelector('[data-source="mymoon"] .gallery-age')
-        ).textContent
+        card.shadowRoot!.querySelector('[data-source="mymoon"] .gallery-age')!.textContent
       ).toBe("15m ago");
       card.remove();
       vi.useRealTimers();
@@ -181,11 +172,9 @@ describe("SolarViewCard gallery", () => {
       it("names the empty sky in the tile instead of leaving it blank", async () => {
         const card = mountAt(DOWN);
         await vi.advanceTimersByTimeAsync(0);
-        const tile = requireDefined(card.shadowRoot).querySelector('[data-source="mymoon"]');
-        expect(requireDefined(tile).querySelector("img")).toBeNull();
-        expect(
-          requireDefined(requireDefined(tile).querySelector(".no-sky")).textContent.trim()
-        ).toBe("No MoonSky");
+        const tile = card.shadowRoot!.querySelector('[data-source="mymoon"]');
+        expect(tile!.querySelector("img")).toBeNull();
+        expect(tile!.querySelector(".no-sky")!.textContent.trim()).toBe("No MoonSky");
         card.remove();
         vi.useRealTimers();
       });
@@ -195,16 +184,10 @@ describe("SolarViewCard gallery", () => {
       it("keeps the normal caption underneath it", async () => {
         const card = mountAt(DOWN);
         await vi.advanceTimersByTimeAsync(0);
-        const tile = requireDefined(card.shadowRoot).querySelector('[data-source="mymoon"]');
-        expect(
-          requireDefined(requireDefined(tile).querySelector(".gallery-label")).textContent
-        ).toBe("MY MOON");
-        expect(requireDefined(tile).getAttribute("title")).toBe(
-          "Moon from your sky · NASA SVS render"
-        );
-        expect(requireDefined(requireDefined(tile).querySelector(".gallery-age")).textContent).toBe(
-          "15m ago"
-        );
+        const tile = card.shadowRoot!.querySelector('[data-source="mymoon"]');
+        expect(tile!.querySelector(".gallery-label")!.textContent).toBe("MY MOON");
+        expect(tile!.getAttribute("title")).toBe("Moon from your sky · NASA SVS render");
+        expect(tile!.querySelector(".gallery-age")!.textContent).toBe("15m ago");
         card.remove();
         vi.useRealTimers();
       });
@@ -212,16 +195,12 @@ describe("SolarViewCard gallery", () => {
       it("says the same thing full-screen, rather than the geocentric render", async () => {
         const card = mountAt(DOWN);
         await vi.advanceTimersByTimeAsync(0);
-        requireDefined(
-          requireDefined(card.shadowRoot).querySelector<HTMLElement>('[data-source="mymoon"]')
-        ).click();
+        card.shadowRoot!.querySelector<HTMLElement>('[data-source="mymoon"]')!.click();
         await vi.advanceTimersByTimeAsync(0);
 
-        expect(requireDefined(card.shadowRoot).querySelector("#image-view")).toBeNull();
+        expect(card.shadowRoot!.querySelector("#image-view")).toBeNull();
         expect(
-          requireDefined(
-            requireDefined(card.shadowRoot).querySelector(".image-view-frame .no-sky")
-          ).textContent.trim()
+          card.shadowRoot!.querySelector(".image-view-frame .no-sky")!.textContent.trim()
         ).toBe("No MoonSky");
         card.remove();
         vi.useRealTimers();
@@ -231,15 +210,11 @@ describe("SolarViewCard gallery", () => {
       it("closes the panel when the message is clicked", async () => {
         const card = mountAt(DOWN);
         await vi.advanceTimersByTimeAsync(0);
-        requireDefined(
-          requireDefined(card.shadowRoot).querySelector<HTMLElement>('[data-source="mymoon"]')
-        ).click();
+        card.shadowRoot!.querySelector<HTMLElement>('[data-source="mymoon"]')!.click();
         await vi.advanceTimersByTimeAsync(0);
         expect(card._gallery.panelMode).toBe("mymoon");
 
-        requireDefined(
-          requireDefined(card.shadowRoot).querySelector<HTMLElement>(".image-view-frame .no-sky")
-        ).click();
+        card.shadowRoot!.querySelector<HTMLElement>(".image-view-frame .no-sky")!.click();
         await vi.advanceTimersByTimeAsync(0);
         expect(card._gallery.panelMode).toBe("none");
         card.remove();
@@ -249,14 +224,14 @@ describe("SolarViewCard gallery", () => {
       it("shows the Moon, and no message, once it is up", async () => {
         const card = mountAt(UP);
         await vi.advanceTimersByTimeAsync(0);
-        const tile = requireDefined(card.shadowRoot).querySelector('[data-source="mymoon"]');
-        expect(requireDefined(tile).querySelector("img")).not.toBeNull();
-        expect(requireDefined(tile).querySelector(".no-sky")).toBeNull();
+        const tile = card.shadowRoot!.querySelector('[data-source="mymoon"]');
+        expect(tile!.querySelector("img")).not.toBeNull();
+        expect(tile!.querySelector(".no-sky")).toBeNull();
 
-        (requireDefined(tile) as HTMLElement).click();
+        (tile! as HTMLElement).click();
         await vi.advanceTimersByTimeAsync(0);
-        expect(requireDefined(card.shadowRoot).querySelector("#image-view")).not.toBeNull();
-        expect(requireDefined(card.shadowRoot).querySelector(".no-sky")).toBeNull();
+        expect(card.shadowRoot!.querySelector("#image-view")).not.toBeNull();
+        expect(card.shadowRoot!.querySelector(".no-sky")).toBeNull();
         card.remove();
         vi.useRealTimers();
       });
@@ -273,9 +248,7 @@ describe("SolarViewCard gallery", () => {
         document.body.appendChild(card);
         await vi.advanceTimersByTimeAsync(0);
         for (const source of ["moon", "earth", "sun"]) {
-          expect(
-            requireDefined(card.shadowRoot).querySelector(`[data-source="${source}"] .no-sky`)
-          ).toBeNull();
+          expect(card.shadowRoot!.querySelector(`[data-source="${source}"] .no-sky`)).toBeNull();
         }
         card.remove();
         vi.useRealTimers();
@@ -296,9 +269,7 @@ describe("SolarViewCard gallery", () => {
       document.body.appendChild(card);
       await vi.advanceTimersByTimeAsync(0);
       expect(
-        requireDefined(
-          requireDefined(card.shadowRoot).querySelector('[data-source="mymoon"] .gallery-age')
-        ).textContent
+        card.shadowRoot!.querySelector('[data-source="mymoon"] .gallery-age')!.textContent
       ).toBe("15m ago");
       card.remove();
       vi.useRealTimers();
@@ -314,8 +285,8 @@ describe("SolarViewCard gallery", () => {
         location: { latitude: 33.2148, longitude: -97.1331, timezone: "America/Chicago" },
       };
       const tintOf = (card: TestCard) =>
-        requireDefined(card.shadowRoot)
-          .querySelector('[data-source="mymoon"] .gallery-thumb-tint')
+        card
+          .shadowRoot!.querySelector('[data-source="mymoon"] .gallery-thumb-tint')
           ?.getAttribute("style");
 
       vi.setSystemTime(new Date("2026-08-22T22:00:00Z")); // 17:00 CDT: Sun up, Moon just risen
@@ -345,9 +316,7 @@ describe("SolarViewCard gallery", () => {
         location: { latitude: 33.2148, longitude: -97.1331, timezone: "America/Chicago" },
       });
       document.body.appendChild(card);
-      const tints = requireDefined(card.shadowRoot).querySelectorAll(
-        '[data-source="mymoon"] .gallery-thumb-tint'
-      );
+      const tints = card.shadowRoot!.querySelectorAll('[data-source="mymoon"] .gallery-thumb-tint');
       expect(tints.length).toBe(1);
       card.remove();
       vi.useRealTimers();
@@ -365,13 +334,9 @@ describe("SolarViewCard gallery", () => {
         location: { latitude: 33.2148, longitude: -97.1331, timezone: "America/Chicago" },
       });
       document.body.appendChild(card);
-      const tints = requireDefined(card.shadowRoot).querySelectorAll(
-        '[data-source="mymoon"] .gallery-thumb-tint'
-      );
+      const tints = card.shadowRoot!.querySelectorAll('[data-source="mymoon"] .gallery-thumb-tint');
       expect(tints.length).toBe(2);
-      expect(requireDefined(tints[1]).getAttribute("style")).toMatch(
-        /background: rgba\(255, 102, 26, 0\.\d\d\)/
-      );
+      expect(tints[1]!.getAttribute("style")).toMatch(/background: rgba\(255, 102, 26, 0\.\d\d\)/);
       card.remove();
       vi.useRealTimers();
     });
@@ -380,9 +345,9 @@ describe("SolarViewCard gallery", () => {
     // frame: the honest default, not a guess.
     it("falls back to a black tint with no location known", () => {
       const card = createAndMount({ gallery: { mode: "open" } });
-      const style = requireDefined(
-        requireDefined(card.shadowRoot).querySelector('[data-source="mymoon"] .gallery-thumb-tint')
-      ).getAttribute("style");
+      const style = card
+        .shadowRoot!.querySelector('[data-source="mymoon"] .gallery-thumb-tint')!
+        .getAttribute("style");
       expect(style).toContain("background: #000");
       card.remove();
     });
@@ -394,11 +359,9 @@ describe("SolarViewCard gallery", () => {
         gallery: { mode: "open" },
         location: { latitude: 33.2148, longitude: -97.1331, timezone: "America/Chicago" },
       });
-      expect(
-        requireDefined(
-          requireDefined(card.shadowRoot).querySelector('[data-source="mymoon"]')
-        ).getAttribute("style")
-      ).toBe(null);
+      expect(card.shadowRoot!.querySelector('[data-source="mymoon"]')!.getAttribute("style")).toBe(
+        null
+      );
       card.remove();
     });
 
@@ -412,15 +375,9 @@ describe("SolarViewCard gallery", () => {
         location: { latitude: 33.2148, longitude: -97.1331, timezone: "America/Chicago" },
       });
       await vi.advanceTimersByTimeAsync(0);
-      requireDefined(
-        requireDefined(card.shadowRoot).querySelector<HTMLElement>('[data-source="mymoon"]')
-      ).click();
+      card.shadowRoot!.querySelector<HTMLElement>('[data-source="mymoon"]')!.click();
       await vi.advanceTimersByTimeAsync(0);
-      expect(
-        requireDefined(
-          requireDefined(card.shadowRoot).querySelector(".image-view-frame")
-        ).getAttribute("style")
-      ).toBe(null);
+      expect(card.shadowRoot!.querySelector(".image-view-frame")!.getAttribute("style")).toBe(null);
       card.remove();
       vi.useRealTimers();
     });
@@ -436,13 +393,11 @@ describe("SolarViewCard gallery", () => {
         location: { latitude: 33.2148, longitude: -97.1331, timezone: "America/Chicago" },
       });
       await vi.advanceTimersByTimeAsync(0);
-      requireDefined(
-        requireDefined(card.shadowRoot).querySelector<HTMLElement>('[data-source="mymoon"]')
-      ).click();
+      card.shadowRoot!.querySelector<HTMLElement>('[data-source="mymoon"]')!.click();
       await vi.advanceTimersByTimeAsync(0);
-      const tints = requireDefined(card.shadowRoot).querySelectorAll(".image-view-tint");
+      const tints = card.shadowRoot!.querySelectorAll(".image-view-tint");
       expect(tints.length).toBe(1);
-      expect(requireDefined(tints[0]).getAttribute("style")).toContain("background: #d0d0d0");
+      expect(tints[0]!.getAttribute("style")).toContain("background: #d0d0d0");
       card.remove();
       vi.useRealTimers();
     });
@@ -457,15 +412,11 @@ describe("SolarViewCard gallery", () => {
         location: { latitude: 33.2148, longitude: -97.1331, timezone: "America/Chicago" },
       });
       await vi.advanceTimersByTimeAsync(0);
-      requireDefined(
-        requireDefined(card.shadowRoot).querySelector<HTMLElement>('[data-source="mymoon"]')
-      ).click();
+      card.shadowRoot!.querySelector<HTMLElement>('[data-source="mymoon"]')!.click();
       await vi.advanceTimersByTimeAsync(0);
-      const tints = requireDefined(card.shadowRoot).querySelectorAll(".image-view-tint");
+      const tints = card.shadowRoot!.querySelectorAll(".image-view-tint");
       expect(tints.length).toBe(2);
-      expect(requireDefined(tints[1]).getAttribute("style")).toMatch(
-        /background: rgba\(255, 102, 26, 0\.\d\d\)/
-      );
+      expect(tints[1]!.getAttribute("style")).toMatch(/background: rgba\(255, 102, 26, 0\.\d\d\)/);
       card.remove();
       vi.useRealTimers();
     });
@@ -491,9 +442,7 @@ describe("SolarViewCard gallery", () => {
       document.body.appendChild(card);
       card._render();
       const styleOf = (source: string) =>
-        requireDefined(
-          requireDefined(card.shadowRoot).querySelector(`[data-source="${source}"] img`)
-        ).getAttribute("style");
+        card.shadowRoot!.querySelector(`[data-source="${source}"] img`)!.getAttribute("style");
       for (const source of ["mymoon", "moon", "earth", "sun"]) {
         expect(styleOf(source)).toMatch(/^clip-path: circle\(\d+(\.\d+)?%\); transform: /);
       }
@@ -509,13 +458,9 @@ describe("SolarViewCard gallery", () => {
     it("opens the moon full-screen at the larger resolution", async () => {
       const card = createAndMount({ gallery: { mode: "open", moon: true } });
       await flush();
-      requireDefined(
-        requireDefined(card.shadowRoot).querySelector<HTMLElement>('[data-source="moon"]')
-      ).click();
+      card.shadowRoot!.querySelector<HTMLElement>('[data-source="moon"]')!.click();
       await flush();
-      const src = requireDefined(
-        requireDefined(card.shadowRoot).querySelector("#image-view")
-      ).getAttribute("src");
+      const src = card.shadowRoot!.querySelector("#image-view")!.getAttribute("src");
       expect(src).toContain("730x730_1x1_30p");
       expect(src).not.toContain("216x216");
       card.remove();
@@ -528,11 +473,9 @@ describe("SolarViewCard gallery", () => {
     it("keeps the strip visible below the view after opening a panel", async () => {
       const card = createAndMount({ gallery: { mode: "open", position: "below", moon: true } });
       await flush();
-      requireDefined(
-        requireDefined(card.shadowRoot).querySelector<HTMLElement>('[data-source="moon"]')
-      ).click();
+      card.shadowRoot!.querySelector<HTMLElement>('[data-source="moon"]')!.click();
       await flush();
-      expect(requireDefined(card.shadowRoot).querySelector(".gallery-below")).not.toBeNull();
+      expect(card.shadowRoot!.querySelector(".gallery-below")).not.toBeNull();
       card.remove();
     });
 
@@ -541,20 +484,14 @@ describe("SolarViewCard gallery", () => {
     it("closes the panel when the open tile is clicked again in below position", async () => {
       const card = createAndMount({ gallery: { mode: "open", position: "below", moon: true } });
       await flush();
-      requireDefined(
-        requireDefined(card.shadowRoot).querySelector<HTMLElement>('[data-source="moon"]')
-      ).click();
+      card.shadowRoot!.querySelector<HTMLElement>('[data-source="moon"]')!.click();
       await flush();
-      expect(
-        requireDefined(requireDefined(card.shadowRoot).querySelector(".image-view-frame")).className
-      ).toContain("visible");
-      requireDefined(
-        requireDefined(card.shadowRoot).querySelector<HTMLElement>('[data-source="moon"]')
-      ).click();
+      expect(card.shadowRoot!.querySelector(".image-view-frame")!.className).toContain("visible");
+      card.shadowRoot!.querySelector<HTMLElement>('[data-source="moon"]')!.click();
       await flush();
-      expect(
-        requireDefined(requireDefined(card.shadowRoot).querySelector(".image-view-frame")).className
-      ).not.toContain("visible");
+      expect(card.shadowRoot!.querySelector(".image-view-frame")!.className).not.toContain(
+        "visible"
+      );
       card.remove();
     });
 
@@ -571,15 +508,11 @@ describe("SolarViewCard gallery", () => {
         location: { latitude: 33.2148, longitude: -97.1331, timezone: "America/Chicago" },
       });
       await vi.advanceTimersByTimeAsync(0);
-      requireDefined(
-        requireDefined(card.shadowRoot).querySelector<HTMLElement>('[data-source="mymoon"]')
-      ).click();
+      card.shadowRoot!.querySelector<HTMLElement>('[data-source="mymoon"]')!.click();
       await vi.advanceTimersByTimeAsync(0);
-      expect(
-        requireDefined(requireDefined(card.shadowRoot).querySelector("#image-view")).getAttribute(
-          "style"
-        )
-      ).toMatch(/transform: rotate\(-?\d+(\.\d+)?deg\)/);
+      expect(card.shadowRoot!.querySelector("#image-view")!.getAttribute("style")).toMatch(
+        /transform: rotate\(-?\d+(\.\d+)?deg\)/
+      );
       card.remove();
       vi.useRealTimers();
     });
@@ -589,7 +522,7 @@ describe("SolarViewCard gallery", () => {
         const card = createAndMount({
           gallery: { mode: "open", shape, moon: true, earth: true, sun: true },
         });
-        const thumbs = [...requireDefined(card.shadowRoot).querySelectorAll(".gallery-thumb")];
+        const thumbs = [...card.shadowRoot!.querySelectorAll(".gallery-thumb")];
         const flags = thumbs.map((t) => t.classList.contains("gallery-thumb-circle"));
         card.remove();
         return flags;
@@ -605,9 +538,7 @@ describe("SolarViewCard gallery", () => {
         gallery: { mode: "open", shape: "square", moon: true, earth: true, sun: true },
       });
       const styleOf = (source: string) =>
-        requireDefined(
-          requireDefined(card.shadowRoot).querySelector(`[data-source="${source}"] img`)
-        ).getAttribute("style");
+        card.shadowRoot!.querySelector(`[data-source="${source}"] img`)!.getAttribute("style");
       for (const source of ["moon", "earth", "sun"]) {
         expect(styleOf(source)).toMatch(/^clip-path: inset\(/);
       }
@@ -627,9 +558,9 @@ describe("SolarViewCard gallery", () => {
         gallery: { mode: "open", shape: "square" },
         location: { latitude: 33.2148, longitude: -97.1331, timezone: "America/Chicago" },
       });
-      const style = requireDefined(
-        requireDefined(card.shadowRoot).querySelector('[data-source="mymoon"] img')
-      ).getAttribute("style");
+      const style = card
+        .shadowRoot!.querySelector('[data-source="mymoon"] img')!
+        .getAttribute("style");
       expect(style).toMatch(/^clip-path: circle\(/);
       expect(style).toMatch(/rotate\(-?\d+(\.\d+)?deg\) scale\(/);
       card.remove();
@@ -639,9 +570,7 @@ describe("SolarViewCard gallery", () => {
     it("labels the two moon tiles apart", () => {
       const card = createAndMount({ gallery: { mode: "open", moon: true } });
       const labelOf = (source: string) =>
-        requireDefined(
-          requireDefined(card.shadowRoot).querySelector(`[data-source="${source}"] .gallery-label`)
-        ).textContent;
+        card.shadowRoot!.querySelector(`[data-source="${source}"] .gallery-label`)!.textContent;
       expect(labelOf("moon")).toBe("MOON");
       expect(labelOf("mymoon")).toBe("MY MOON");
       card.remove();
@@ -655,8 +584,8 @@ describe("SolarViewCard gallery", () => {
       const card = createAndMount({
         gallery: { mode: "open", mymoon: true, moon: true, earth: true, sun: true },
       });
-      const shapes = [...requireDefined(card.shadowRoot).querySelectorAll(".gallery-info")].map(
-        (info) => [...info.children].map((el) => `${el.tagName}.${el.className}`)
+      const shapes = [...card.shadowRoot!.querySelectorAll(".gallery-info")].map((info) =>
+        [...info.children].map((el) => `${el.tagName}.${el.className}`)
       );
       expect(shapes).toHaveLength(4);
       expect(new Set(shapes.map((s) => s.join(","))).size).toBe(1);
@@ -666,10 +595,8 @@ describe("SolarViewCard gallery", () => {
 
     it("gallery button shows and strip is open by default when gallery.mode: both", () => {
       const card = mountWithGallery();
-      expect(
-        requireDefined(card.shadowRoot).querySelector('button[data-action="gallery"]')
-      ).toBeTruthy();
-      expect(requireDefined(card.shadowRoot).querySelector(".gallery")).toBeTruthy();
+      expect(card.shadowRoot!.querySelector('button[data-action="gallery"]')).toBeTruthy();
+      expect(card.shadowRoot!.querySelector(".gallery")).toBeTruthy();
       card.remove();
     });
 
@@ -677,16 +604,14 @@ describe("SolarViewCard gallery", () => {
       stubEarthFetch();
       const card = mountWithGallery();
       await flush();
-      const thumbs = [...requireDefined(card.shadowRoot).querySelectorAll(".gallery-thumb")];
+      const thumbs = [...card.shadowRoot!.querySelectorAll(".gallery-thumb")];
       expect(thumbs.map((t) => (t as HTMLElement).dataset.source)).toEqual([
         "mymoon",
         "moon",
         "earth",
         "sun",
       ]);
-      const labels = thumbs.map(
-        (t) => requireDefined(t.querySelector(".gallery-label")).textContent
-      );
+      const labels = thumbs.map((t) => t.querySelector(".gallery-label")!.textContent);
       expect(labels).toEqual(["MY MOON", "MOON", "EARTH", "SUN"]);
 
       // Each candidate is preloaded off-DOM before it's ever assigned to the thumbnail, so
@@ -694,7 +619,7 @@ describe("SolarViewCard gallery", () => {
       // on-<img> "load" event needed. The sky tile is the one that can point forwards, at
       // 22:00 local, or say the Moon is not up at all.
       for (const thumb of thumbs) {
-        const age = requireDefined(thumb.querySelector(".gallery-age")).textContent;
+        const age = thumb.querySelector(".gallery-age")!.textContent;
         expect(age).toMatch(/^(in \d+[mh]|\d+[mh] ago|just now|below horizon)$/);
       }
       card.remove();
@@ -702,85 +627,61 @@ describe("SolarViewCard gallery", () => {
     it("clicking the gallery button closes the strip; clicking again reopens it", async () => {
       const card = mountWithGallery();
       await flush();
-      expect(requireDefined(card.shadowRoot).querySelector(".gallery")).toBeTruthy();
+      expect(card.shadowRoot!.querySelector(".gallery")).toBeTruthy();
       clickButton(card, "gallery");
       await flush();
-      expect(requireDefined(card.shadowRoot).querySelector(".gallery")).toBeNull();
+      expect(card.shadowRoot!.querySelector(".gallery")).toBeNull();
       clickButton(card, "gallery");
       await flush();
-      expect(requireDefined(card.shadowRoot).querySelector(".gallery")).toBeTruthy();
+      expect(card.shadowRoot!.querySelector(".gallery")).toBeTruthy();
       card.remove();
     });
 
     it("clicking a thumbnail shows the full image and hides the strip and solar view", async () => {
       const card = mountWithGallery();
       await flush();
-      requireDefined(
-        requireDefined(card.shadowRoot).querySelector<HTMLElement>(
-          '.gallery-thumb[data-source="sun"]'
-        )
-      ).click();
+      card.shadowRoot!.querySelector<HTMLElement>('.gallery-thumb[data-source="sun"]')!.click();
       await flush();
       expect(card._gallery.panelMode).toBe("sun");
-      expect(
-        requireDefined(requireDefined(card.shadowRoot).querySelector(".status-bar")).textContent
-      ).toContain("SUN · NASA SDO HMI");
-      const img = requireDefined(card.shadowRoot).querySelector("#image-view");
-      expect(requireDefined(requireDefined(img).parentElement).classList.contains("visible")).toBe(
+      expect(card.shadowRoot!.querySelector(".status-bar")!.textContent).toContain(
+        "SUN · NASA SDO HMI"
+      );
+      const img = card.shadowRoot!.querySelector("#image-view");
+      expect(img!.parentElement!.classList.contains("visible")).toBe(true);
+      expect(card.shadowRoot!.querySelector(".gallery")).toBeNull();
+      expect(card.shadowRoot!.querySelector("#solar-view")!.classList.contains("hidden")).toBe(
         true
       );
-      expect(requireDefined(card.shadowRoot).querySelector(".gallery")).toBeNull();
-      expect(
-        requireDefined(
-          requireDefined(card.shadowRoot).querySelector("#solar-view")
-        ).classList.contains("hidden")
-      ).toBe(true);
       card.remove();
     });
     it("full-screen status bar shows 'loading…' if opened before the background fetch has landed", () => {
       const card = mountWithGallery();
       // Click immediately — the mount's own background fetch is still in flight.
-      requireDefined(
-        requireDefined(card.shadowRoot).querySelector<HTMLElement>(
-          '.gallery-thumb[data-source="sun"]'
-        )
-      ).click();
-      expect(
-        requireDefined(requireDefined(card.shadowRoot).querySelector(".status-bar")).textContent
-      ).toContain("loading…");
+      card.shadowRoot!.querySelector<HTMLElement>('.gallery-thumb[data-source="sun"]')!.click();
+      expect(card.shadowRoot!.querySelector(".status-bar")!.textContent).toContain("loading…");
       card.remove();
     });
     it("clicking the full image restores the solar view and the strip reappears", async () => {
       const card = mountWithGallery();
       await flush();
-      requireDefined(
-        requireDefined(card.shadowRoot).querySelector<HTMLElement>(
-          '.gallery-thumb[data-source="sun"]'
-        )
-      ).click();
+      card.shadowRoot!.querySelector<HTMLElement>('.gallery-thumb[data-source="sun"]')!.click();
       await flush();
-      requireDefined(
-        requireDefined(card.shadowRoot).querySelector<HTMLElement>("#image-view")
-      ).click();
+      card.shadowRoot!.querySelector<HTMLElement>("#image-view")!.click();
       await flush();
       expect(card._gallery.panelMode).toBe("none");
-      expect(requireDefined(card.shadowRoot).querySelector(".gallery")).toBeTruthy();
+      expect(card.shadowRoot!.querySelector(".gallery")).toBeTruthy();
       card.remove();
     });
 
     it("clicking the gallery button while a full image is shown closes both", async () => {
       const card = mountWithGallery();
       await flush();
-      requireDefined(
-        requireDefined(card.shadowRoot).querySelector<HTMLElement>(
-          '.gallery-thumb[data-source="sun"]'
-        )
-      ).click();
+      card.shadowRoot!.querySelector<HTMLElement>('.gallery-thumb[data-source="sun"]')!.click();
       await flush();
       clickButton(card, "gallery");
       await flush();
       expect(card._gallery.panelMode).toBe("none");
-      expect(requireDefined(card.shadowRoot).querySelector(".gallery")).toBeNull();
+      expect(card.shadowRoot!.querySelector(".gallery")).toBeNull();
       card.remove();
     });
 
@@ -791,17 +692,11 @@ describe("SolarViewCard gallery", () => {
       it("routes the panel image's error event to the controller", async () => {
         const card = mountWithGallery();
         await flush();
-        requireDefined(
-          requireDefined(card.shadowRoot).querySelector<HTMLElement>(
-            '.gallery-thumb[data-source="sun"]'
-          )
-        ).click();
+        card.shadowRoot!.querySelector<HTMLElement>('.gallery-thumb[data-source="sun"]')!.click();
         await flush();
         expect(card._gallery.panelMode).toBe("sun");
 
-        requireDefined(requireDefined(card.shadowRoot).querySelector("#image-view")).dispatchEvent(
-          new Event("error")
-        );
+        card.shadowRoot!.querySelector("#image-view")!.dispatchEvent(new Event("error"));
         await flush();
         expect(card._gallery.panelMode).toBe("none");
         expect(card._gallery.error).toContain("unavailable");
@@ -811,18 +706,12 @@ describe("SolarViewCard gallery", () => {
       it("routes the panel image's load event to the controller", async () => {
         const card = mountWithGallery();
         await flush();
-        requireDefined(
-          requireDefined(card.shadowRoot).querySelector<HTMLElement>(
-            '.gallery-thumb[data-source="sun"]'
-          )
-        ).click();
+        card.shadowRoot!.querySelector<HTMLElement>('.gallery-thumb[data-source="sun"]')!.click();
         await flush();
         card._gallery._panel.loaded = false;
         expect(card._gallery.imageLoaded).toBe(false);
 
-        requireDefined(requireDefined(card.shadowRoot).querySelector("#image-view")).dispatchEvent(
-          new Event("load")
-        );
+        card.shadowRoot!.querySelector("#image-view")!.dispatchEvent(new Event("load"));
         await flush();
         expect(card._gallery.imageLoaded).toBe(true);
         card.remove();
@@ -833,9 +722,9 @@ describe("SolarViewCard gallery", () => {
         await flush();
         expect(card._gallery.images.sun).toBeDefined();
 
-        requireDefined(
-          requireDefined(card.shadowRoot).querySelector('.gallery-thumb[data-source="sun"] img')
-        ).dispatchEvent(new Event("error"));
+        card
+          .shadowRoot!.querySelector('.gallery-thumb[data-source="sun"] img')!
+          .dispatchEvent(new Event("error"));
         await flush();
         expect(card._gallery.images.sun).toBeUndefined();
         card.remove();
@@ -846,22 +735,16 @@ describe("SolarViewCard gallery", () => {
       stubEarthFetch();
       const card = mountWithGallery();
       await flush();
-      requireDefined(
-        requireDefined(card.shadowRoot).querySelector<HTMLElement>(
-          '.gallery-thumb[data-source="earth"]'
-        )
-      ).click();
+      card.shadowRoot!.querySelector<HTMLElement>('.gallery-thumb[data-source="earth"]')!.click();
       await flush();
-      const img = requireDefined(card.shadowRoot).querySelector("#image-view");
-      expect(requireDefined(requireDefined(img).parentElement).classList.contains("visible")).toBe(
-        true
-      );
-      expect((requireDefined(img) as HTMLImageElement).src).toBe(
+      const img = card.shadowRoot!.querySelector("#image-view");
+      expect(img!.parentElement!.classList.contains("visible")).toBe(true);
+      expect((img! as HTMLImageElement).src).toBe(
         `${EPIC_BASE_URL}/archive/natural/2026/08/10/jpg/epic_1b_20260810234950.jpg`
       );
-      expect(
-        requireDefined(requireDefined(card.shadowRoot).querySelector(".status-bar")).textContent
-      ).toContain("EARTH · NOAA DSCOVR EPIC");
+      expect(card.shadowRoot!.querySelector(".status-bar")!.textContent).toContain(
+        "EARTH · NOAA DSCOVR EPIC"
+      );
       card.remove();
     });
     // The legacy source-picking modes still open the strip, they just no longer prune it —
@@ -872,7 +755,7 @@ describe("SolarViewCard gallery", () => {
         stubEarthFetch();
         const card = mountWithGallery({ gallery: { mode } });
         await flush();
-        const thumbs = requireDefined(card.shadowRoot).querySelectorAll(".gallery-thumb");
+        const thumbs = card.shadowRoot!.querySelectorAll(".gallery-thumb");
         expect([...thumbs].map((t) => (t as HTMLElement).dataset.source)).toEqual([
           "mymoon",
           "moon",
@@ -888,14 +771,14 @@ describe("SolarViewCard gallery", () => {
       const card = mountWithGallery({ gallery: { mode: "slide", slide_interval_secs: 120 } });
       await vi.advanceTimersByTimeAsync(0);
 
-      let thumbs = requireDefined(card.shadowRoot).querySelectorAll(".gallery-thumb");
+      let thumbs = card.shadowRoot!.querySelectorAll(".gallery-thumb");
       expect(thumbs.length).toBe(1);
-      expect((requireDefined(thumbs[0]) as HTMLElement).dataset.source).toBe("mymoon");
+      expect((thumbs[0]! as HTMLElement).dataset.source).toBe("mymoon");
 
       await vi.advanceTimersByTimeAsync(120 * 1000);
-      thumbs = requireDefined(card.shadowRoot).querySelectorAll(".gallery-thumb");
+      thumbs = card.shadowRoot!.querySelectorAll(".gallery-thumb");
       expect(thumbs.length).toBe(1);
-      expect((requireDefined(thumbs[0]) as HTMLElement).dataset.source).toBe("moon");
+      expect((thumbs[0]! as HTMLElement).dataset.source).toBe("moon");
 
       card.remove();
       vi.useRealTimers();

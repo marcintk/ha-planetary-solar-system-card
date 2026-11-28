@@ -21,7 +21,6 @@ import {
 
 const TERMINATOR_BOW = 0.22;
 
-import { requireDefined } from "../../src/require-defined.js";
 import type { CometVisualEllipse } from "../../src/types.js";
 
 function createSvg() {
@@ -46,13 +45,13 @@ function markerLiesOnEllipse(
     .replace(/matrix\(|\)/g, "")
     .split(",")
     .map(Number);
-  const det = requireDefined(a) * requireDefined(d) - requireDefined(b) * requireDefined(c);
+  const det = a! * d! - b! * c!;
   // Invert the 2x2 linear part and undo the translation to get back to the
   // ellipse's local (untransformed) coordinates.
-  const px = markerX - requireDefined(e);
-  const py = markerY - requireDefined(f);
-  const localX = (requireDefined(d) * px - requireDefined(c) * py) / det;
-  const localY = (-requireDefined(b) * px + requireDefined(a) * py) / det;
+  const px = markerX - e!;
+  const py = markerY - f!;
+  const localX = (d! * px - c! * py) / det;
+  const localY = (-b! * px + a! * py) / det;
   const value = (localX / ellipse.aPx) ** 2 + (localY / ellipse.bPx) ** 2;
   return Math.abs(value - 1) < 1e-9;
 }
@@ -64,11 +63,11 @@ describe("renderOrbit", () => {
 
     const orbit = svg.querySelector('ellipse[stroke-dasharray="5, 5"]');
     expect(orbit).not.toBeNull();
-    expect(requireDefined(orbit).getAttribute("rx")).toBe("200");
-    expect(requireDefined(orbit).getAttribute("ry")).toBe("200");
-    expect(requireDefined(orbit).getAttribute("cx")).toBe("0");
-    expect(requireDefined(orbit).getAttribute("cy")).toBe("0");
-    expect(requireDefined(orbit).getAttribute("fill")).toBe("none");
+    expect(orbit!.getAttribute("rx")).toBe("200");
+    expect(orbit!.getAttribute("ry")).toBe("200");
+    expect(orbit!.getAttribute("cx")).toBe("0");
+    expect(orbit!.getAttribute("cy")).toBe("0");
+    expect(orbit!.getAttribute("fill")).toBe("none");
   });
 
   it("uses ORBIT_COLOR for the stroke", () => {
@@ -76,7 +75,7 @@ describe("renderOrbit", () => {
     renderOrbit(svg, circleEllipse(200), -1, { minAU: 1.2, maxAU: 3.4 });
 
     const orbit = svg.querySelector('ellipse[stroke-dasharray="5, 5"]');
-    expect(requireDefined(orbit).getAttribute("style")).toBe(`stroke: ${ORBIT_COLOR}`);
+    expect(orbit!.getAttribute("style")).toBe(`stroke: ${ORBIT_COLOR}`);
   });
 
   it("places a circular ellipse (rotationDeg=0) centered on CENTER via its transform", () => {
@@ -84,9 +83,7 @@ describe("renderOrbit", () => {
     renderOrbit(svg, circleEllipse(200), -1, { minAU: 1.2, maxAU: 3.4 });
 
     const orbit = svg.querySelector('ellipse[stroke-dasharray="5, 5"]');
-    expect(requireDefined(orbit).getAttribute("transform")).toBe(
-      `matrix(1, 0, 0, -1, ${CENTER}, ${CENTER})`
-    );
+    expect(orbit!.getAttribute("transform")).toBe(`matrix(1, 0, 0, -1, ${CENTER}, ${CENTER})`);
   });
 
   it.each<EclipticViewDirection>([-1, 1])(
@@ -100,7 +97,7 @@ describe("renderOrbit", () => {
       renderOrbit(svg, ellipse, eclipticViewDirection, { minAU: 1.2, maxAU: 3.4 });
 
       const orbit = svg.querySelector('ellipse[stroke-dasharray="5, 5"]');
-      const transform = requireDefined(orbit).getAttribute("transform");
+      const transform = orbit!.getAttribute("transform");
 
       const rotationRad = (ellipse.rotationDeg * Math.PI) / 180;
       for (const trueAnomaly of [0, Math.PI / 4, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]) {
@@ -110,9 +107,7 @@ describe("renderOrbit", () => {
           (1 + ellipse.ePx * Math.cos(trueAnomaly));
         const markerX = CENTER + r * Math.cos(angle);
         const markerY = CENTER + eclipticViewDirection * r * Math.sin(angle);
-        expect(markerLiesOnEllipse(requireDefined(transform), ellipse, markerX, markerY)).toBe(
-          true
-        );
+        expect(markerLiesOnEllipse(transform!, ellipse, markerX, markerY)).toBe(true);
       }
     }
   );
@@ -126,8 +121,8 @@ describe("renderOrbit", () => {
 
     const labels = Array.from(svg.querySelectorAll('text[font-size="9"]'));
     expect(labels.length).toBe(2);
-    expect(requireDefined(labels[0]).textContent).toBe("1.2 AU");
-    expect(requireDefined(labels[1]).textContent).toBe("3.4 AU");
+    expect(labels[0]!.textContent).toBe("1.2 AU");
+    expect(labels[1]!.textContent).toBe("3.4 AU");
   });
 
   it("top AU label is above center and bottom label is below center", () => {
@@ -168,7 +163,7 @@ describe("renderOrbit", () => {
     renderOrbit(svg, ellipse, -1, { minAU: 1.1, maxAU: 9.9 });
 
     const [topLabel, bottomLabel] = svg.querySelectorAll("text[font-size='9']");
-    expect(requireDefined(topLabel).textContent).not.toBe(requireDefined(bottomLabel).textContent);
+    expect(topLabel!.textContent).not.toBe(bottomLabel!.textContent);
   });
 });
 
@@ -182,24 +177,24 @@ describe("renderBody", () => {
 
   it("default shade (3d + day/night): the soft unrotated sprite plus the shared 2D terminator wash", () => {
     const svg = createSvg();
-    renderBody(svg, 300, 250, requireDefined(earth), false);
+    renderBody(svg, 300, 250, earth!, false);
 
-    const img = sprite(svg, requireDefined(earth).color);
+    const img = sprite(svg, earth!.color);
     expect(img).not.toBeNull();
-    expect(requireDefined(img).getAttribute("x")).toBe(String(300 - requireDefined(earth).size));
-    expect(requireDefined(img).getAttribute("y")).toBe(String(250 - requireDefined(earth).size));
-    expect(requireDefined(img).getAttribute("width")).toBe(String(2 * requireDefined(earth).size));
+    expect(img!.getAttribute("x")).toBe(String(300 - earth!.size));
+    expect(img!.getAttribute("y")).toBe(String(250 - earth!.size));
+    expect(img!.getAttribute("width")).toBe(String(2 * earth!.size));
     // The <use> points at the shared symbol; the PNG payload is inlined once, inside it.
-    expect(requireDefined(img).getAttribute("href")).toBe("#sphere-sprite");
-    expect(
-      requireDefined(svg.querySelector("defs symbol#sphere-sprite image")).getAttribute("href")
-    ).toMatch(/^data:image\/png;base64,/);
+    expect(img!.getAttribute("href")).toBe("#sphere-sprite");
+    expect(svg.querySelector("defs symbol#sphere-sprite image")!.getAttribute("href")).toMatch(
+      /^data:image\/png;base64,/
+    );
     // shading on -> the soft sprite is NOT rotated toward the Sun. The day/night comes
     // from the identical terminatorShadowPath <path> the 2D { sphere: false, dayNight: true }
     // body emits (a 3D shaded body === soft sprite + the 2D terminator path).
-    expect(requireDefined(img).getAttribute("transform")).toBeNull();
-    expect(requireDefined(svg.querySelector("path")).getAttribute("d")).toBe(
-      terminatorShadowPath(300, 250, requireDefined(earth).size, TERMINATOR_BOW)
+    expect(img!.getAttribute("transform")).toBeNull();
+    expect(svg.querySelector("path")!.getAttribute("d")).toBe(
+      terminatorShadowPath(300, 250, earth!.size, TERMINATOR_BOW)
     );
     expect(svg.querySelector("defs filter#tint-3f7fc4")).not.toBeNull();
     expect(svg.querySelector("circle")).toBeNull();
@@ -207,33 +202,29 @@ describe("renderBody", () => {
 
   it("shade { sphere: false, dayNight: false }: one flat-fill disc, no sprite", () => {
     const svg = createSvg();
-    renderBody(svg, 300, 250, requireDefined(earth), false, { sphere: false, dayNight: false });
+    renderBody(svg, 300, 250, earth!, false, { sphere: false, dayNight: false });
     expect(svg.querySelectorAll("circle").length).toBe(1);
-    expect(requireDefined(svg.querySelector("circle")).getAttribute("fill")).toBe(
-      requireDefined(earth).color
-    );
+    expect(svg.querySelector("circle")!.getAttribute("fill")).toBe(earth!.color);
     expect(svg.querySelector("image")).toBeNull();
     expect(svg.querySelector("path")).toBeNull();
   });
 
   it("shade { sphere: true, dayNight: false }: the soft (unrotated) sprite, no day/night", () => {
     const svg = createSvg();
-    renderBody(svg, 300, 250, requireDefined(earth), false, { sphere: true, dayNight: false });
-    const img = sprite(svg, requireDefined(earth).color);
+    renderBody(svg, 300, 250, earth!, false, { sphere: true, dayNight: false });
+    const img = sprite(svg, earth!.color);
     expect(img).not.toBeNull();
-    expect(requireDefined(img).getAttribute("transform")).toBeNull();
+    expect(img!.getAttribute("transform")).toBeNull();
     expect(svg.querySelector("path")).toBeNull();
   });
 
   it("shade { sphere: false, dayNight: true }: flat disc + the elliptical terminator wash", () => {
     const svg = createSvg();
-    renderBody(svg, 300, 250, requireDefined(earth), false, { sphere: false, dayNight: true });
-    expect(requireDefined(svg.querySelector("circle")).getAttribute("fill")).toBe(
-      requireDefined(earth).color
-    );
+    renderBody(svg, 300, 250, earth!, false, { sphere: false, dayNight: true });
+    expect(svg.querySelector("circle")!.getAttribute("fill")).toBe(earth!.color);
     expect(svg.querySelector("image")).toBeNull();
-    expect(requireDefined(svg.querySelector("path")).getAttribute("d")).toBe(
-      terminatorShadowPath(300, 250, requireDefined(earth).size, TERMINATOR_BOW)
+    expect(svg.querySelector("path")!.getAttribute("d")).toBe(
+      terminatorShadowPath(300, 250, earth!.size, TERMINATOR_BOW)
     );
   });
 
@@ -243,41 +234,41 @@ describe("renderBody", () => {
     expect(svg.querySelector("path")).toBeNull();
     expect(svg.querySelector("image")).toBeNull();
     const disc = svg.querySelector("circle");
-    expect(requireDefined(disc).getAttribute("fill")).toBe(SUN.color);
-    expect(requireDefined(disc).getAttribute("cx")).toBe(String(CENTER));
-    expect(requireDefined(disc).getAttribute("r")).toBe(String(SUN.size));
+    expect(disc!.getAttribute("fill")).toBe(SUN.color);
+    expect(disc!.getAttribute("cx")).toBe(String(CENTER));
+    expect(disc!.getAttribute("r")).toBe(String(SUN.size));
   });
 
   it("appends a label text above the circle when showLabel is true", () => {
     const svg = createSvg();
-    renderBody(svg, 300, 250, requireDefined(earth), true);
+    renderBody(svg, 300, 250, earth!, true);
 
     const label = svg.querySelector("text");
     expect(label).not.toBeNull();
-    expect(requireDefined(label).textContent).toBe("Earth");
+    expect(label!.textContent).toBe("Earth");
     // Label y should be above the body (less than circle cy)
-    expect(Number(requireDefined(label).getAttribute("y"))).toBeLessThan(250);
+    expect(Number(label!.getAttribute("y"))).toBeLessThan(250);
   });
 
   it("does not append a label when showLabel is false", () => {
     const svg = createSvg();
-    renderBody(svg, 300, 250, requireDefined(earth), false);
+    renderBody(svg, 300, 250, earth!, false);
     expect(svg.querySelector("text")).toBeNull();
   });
 
   it("defaults showLabel to true when omitted", () => {
     const svg = createSvg();
-    renderBody(svg, 300, 250, requireDefined(earth));
+    renderBody(svg, 300, 250, earth!);
     expect(svg.querySelector("text")).not.toBeNull();
   });
 
   it("label is centered on body x position (text-anchor: middle)", () => {
     const svg = createSvg();
-    renderBody(svg, 300, 250, requireDefined(earth), true);
+    renderBody(svg, 300, 250, earth!, true);
 
     const label = svg.querySelector("text");
-    expect(requireDefined(label).getAttribute("text-anchor")).toBe("middle");
-    expect(requireDefined(label).getAttribute("x")).toBe("300");
+    expect(label!.getAttribute("text-anchor")).toBe("middle");
+    expect(label!.getAttribute("x")).toBe("300");
   });
 });
 
@@ -292,16 +283,12 @@ describe("renderBodyShadow", () => {
     expect(paths.length).toBe(1);
 
     const [shadow] = paths;
-    expect(requireDefined(shadow).getAttribute("fill")).toBe(
-      "color-mix(in srgb, #3f7fc4 28%, black)"
-    );
-    const op = Number(requireDefined(shadow).getAttribute("fill-opacity"));
+    expect(shadow!.getAttribute("fill")).toBe("color-mix(in srgb, #3f7fc4 28%, black)");
+    const op = Number(shadow!.getAttribute("fill-opacity"));
     expect(op).toBe(0.92);
     // The dark region is terminatorShadowPath's geometry — an anti-sunward wash
     // bounded by the elliptical terminator.
-    expect(requireDefined(shadow).getAttribute("d")).toBe(
-      terminatorShadowPath(300, 250, 10, TERMINATOR_BOW)
-    );
+    expect(shadow!.getAttribute("d")).toBe(terminatorShadowPath(300, 250, 10, TERMINATOR_BOW));
   });
 
   it("appends nothing for a body at CENTER (the Sun no-op)", () => {
@@ -319,51 +306,45 @@ describe("renderBodyShadow", () => {
     // core disc: the same elliptical terminator geometry every lone body gets.
     const corePath = svg.querySelector("path");
     expect(corePath).not.toBeNull();
-    expect(requireDefined(corePath).getAttribute("d")).toBe(
-      terminatorShadowPath(520, 300, 13, TERMINATOR_BOW)
-    );
-    expect(requireDefined(corePath).getAttribute("fill")).toBe(
-      "color-mix(in srgb, #e2c58c 28%, black)"
-    );
+    expect(corePath!.getAttribute("d")).toBe(terminatorShadowPath(520, 300, 13, TERMINATOR_BOW));
+    expect(corePath!.getAttribute("fill")).toBe("color-mix(in srgb, #e2c58c 28%, black)");
 
     const defs = svg.querySelector("defs");
     expect(defs).not.toBeNull();
 
-    const clip = requireDefined(defs).querySelector("clipPath#saturn-shadow");
+    const clip = defs!.querySelector("clipPath#saturn-shadow");
     expect(clip).not.toBeNull();
-    const rects = requireDefined(clip).querySelectorAll("rect");
+    const rects = clip!.querySelectorAll("rect");
     expect(rects.length).toBe(1);
     const [rect] = rects;
-    expect(requireDefined(rect).getAttribute("width")).toBe("24");
-    expect(requireDefined(rect).getAttribute("height")).toBe("26");
-    expect(requireDefined(rect).getAttribute("y")).toBe("-13");
+    expect(rect!.getAttribute("width")).toBe("24");
+    expect(rect!.getAttribute("height")).toBe("26");
+    expect(rect!.getAttribute("y")).toBe("-13");
 
-    const transform = requireDefined(rect).getAttribute("transform");
+    const transform = rect!.getAttribute("transform");
     expect(transform).toContain("translate(520 300)");
-    const rotateMatch = requireDefined(transform).match(/rotate\(\s*(-?\d+(?:\.\d+)?)\s*\)/);
+    const rotateMatch = transform!.match(/rotate\(\s*(-?\d+(?:\.\d+)?)\s*\)/);
     expect(rotateMatch).not.toBeNull();
     const expectedDeg = (Math.atan2(300 - CENTER, 520 - CENTER) * 180) / Math.PI;
-    expect(Math.abs(Number(requireDefined(rotateMatch)[1]) - expectedDeg)).toBeLessThan(1e-6);
+    expect(Math.abs(Number(rotateMatch![1]) - expectedDeg)).toBeLessThan(1e-6);
 
     // mask that punches the core out of the ring band.
-    const mask = requireDefined(defs).querySelector("mask#saturn-core-cut");
+    const mask = defs!.querySelector("mask#saturn-core-cut");
     expect(mask).not.toBeNull();
-    const hole = requireDefined(mask).querySelector("circle");
-    expect(requireDefined(hole).getAttribute("r")).toBe("13");
-    expect(requireDefined(hole).getAttribute("fill")).toBe("#000");
+    const hole = mask!.querySelector("circle");
+    expect(hole!.getAttribute("r")).toBe("13");
+    expect(hole!.getAttribute("fill")).toBe("#000");
 
     const overlay = svg.querySelector('circle[clip-path="url(#saturn-shadow)"]');
     expect(overlay).not.toBeNull();
-    expect(requireDefined(overlay).getAttribute("cx")).toBe("520");
-    expect(requireDefined(overlay).getAttribute("cy")).toBe("300");
-    expect(requireDefined(overlay).getAttribute("r")).toBe("24");
+    expect(overlay!.getAttribute("cx")).toBe("520");
+    expect(overlay!.getAttribute("cy")).toBe("300");
+    expect(overlay!.getAttribute("r")).toBe("24");
     // the ring band uses the same in-hue darkening as the core.
-    expect(requireDefined(overlay).getAttribute("fill")).toBe(
-      "color-mix(in srgb, #e2c58c 28%, black)"
-    );
-    expect(requireDefined(overlay).getAttribute("mask")).toBe("url(#saturn-core-cut)");
+    expect(overlay!.getAttribute("fill")).toBe("color-mix(in srgb, #e2c58c 28%, black)");
+    expect(overlay!.getAttribute("mask")).toBe("url(#saturn-core-cut)");
 
-    const opacity = Number(requireDefined(overlay).getAttribute("fill-opacity"));
+    const opacity = Number(overlay!.getAttribute("fill-opacity"));
     expect(opacity).toBeGreaterThan(0);
     expect(opacity).toBeLessThan(1);
   });
@@ -380,32 +361,32 @@ describe("renderSaturn", () => {
 
   it("draws the core as the soft unrotated sprite image (r=13 box), centered on x, y", () => {
     const svg = createSvg();
-    renderSaturn(svg, 520, 300, requireDefined(saturn));
+    renderSaturn(svg, 520, 300, saturn!);
 
-    const img = sprite(svg, requireDefined(saturn).color);
+    const img = sprite(svg, saturn!.color);
     expect(img).not.toBeNull();
-    expect(requireDefined(img).getAttribute("x")).toBe(String(520 - 13));
-    expect(requireDefined(img).getAttribute("width")).toBe(String(2 * 13));
+    expect(img!.getAttribute("x")).toBe(String(520 - 13));
+    expect(img!.getAttribute("width")).toBe(String(2 * 13));
     // soft sprite -> not rotated toward the Sun; the day/night comes from a separate <path>.
-    expect(requireDefined(img).getAttribute("transform")).toBeNull();
+    expect(img!.getAttribute("transform")).toBeNull();
     // No plain core circle — the sprite is the core; the only circles are the rings + band.
     expect(svg.querySelector('circle[fill="#e2c58c"]')).toBeNull();
   });
 
   it("appends the two plain lit ring circles (r 23/18, stroke-width 2/6, fill none, Saturn colour @ 0.8)", () => {
     const svg = createSvg();
-    renderSaturn(svg, 520, 300, requireDefined(saturn));
+    renderSaturn(svg, 520, 300, saturn!);
 
     const rings = svg.querySelectorAll('circle[fill="none"][stroke="#e2c58c"][opacity="0.8"]');
     expect(rings.length).toBe(2);
 
     const [outer, inner] = rings;
-    expect(requireDefined(outer).getAttribute("r")).toBe("23");
-    expect(requireDefined(outer).getAttribute("stroke-width")).toBe("2");
-    expect(requireDefined(inner).getAttribute("r")).toBe("18");
-    expect(requireDefined(inner).getAttribute("stroke-width")).toBe("6");
+    expect(outer!.getAttribute("r")).toBe("23");
+    expect(outer!.getAttribute("stroke-width")).toBe("2");
+    expect(inner!.getAttribute("r")).toBe("18");
+    expect(inner!.getAttribute("stroke-width")).toBe("6");
     for (const ring of rings) {
-      expect(ring.getAttribute("stroke")).toBe(requireDefined(saturn).color);
+      expect(ring.getAttribute("stroke")).toBe(saturn!.color);
       expect(ring.getAttribute("cx")).toBe("520");
       expect(ring.getAttribute("cy")).toBe("300");
     }
@@ -413,35 +394,31 @@ describe("renderSaturn", () => {
 
   it("appends the shadow band via the shared helper: defs > clipPath#saturn-shadow plus one clipped translucent overlay circle (r=24)", () => {
     const svg = createSvg();
-    renderSaturn(svg, 520, 300, requireDefined(saturn));
+    renderSaturn(svg, 520, 300, saturn!);
 
     const clip = svg.querySelector("defs clipPath#saturn-shadow");
     expect(clip).not.toBeNull();
-    expect(requireDefined(clip).querySelectorAll("rect").length).toBe(1);
+    expect(clip!.querySelectorAll("rect").length).toBe(1);
 
     const overlay = svg.querySelector('circle[clip-path="url(#saturn-shadow)"]');
     expect(overlay).not.toBeNull();
-    expect(requireDefined(overlay).getAttribute("r")).toBe("24");
+    expect(overlay!.getAttribute("r")).toBe("24");
     // 3d: the band matches the sprite's in-hue dark side.
-    expect(requireDefined(overlay).getAttribute("fill")).toBe(
-      "color-mix(in srgb, #e2c58c 28%, black)"
-    );
+    expect(overlay!.getAttribute("fill")).toBe("color-mix(in srgb, #e2c58c 28%, black)");
 
-    const opacity = Number(requireDefined(overlay).getAttribute("fill-opacity"));
+    const opacity = Number(overlay!.getAttribute("fill-opacity"));
     expect(opacity).toBeGreaterThan(0);
     expect(opacity).toBeLessThan(1);
   });
 
   it("3d + day/night: the core gets the same terminator <path> the 2D core gets, plus the ring band", () => {
     const svg = createSvg();
-    renderSaturn(svg, 520, 300, requireDefined(saturn));
+    renderSaturn(svg, 520, 300, saturn!);
 
     // The core now emits the shared elliptical terminator wash — identical d to the 2D core.
     const corePath = svg.querySelector("path");
     expect(corePath).not.toBeNull();
-    expect(requireDefined(corePath).getAttribute("d")).toBe(
-      terminatorShadowPath(520, 300, 13, TERMINATOR_BOW)
-    );
+    expect(corePath!.getAttribute("d")).toBe(terminatorShadowPath(520, 300, 13, TERMINATOR_BOW));
 
     const circles = Array.from(svg.querySelectorAll("circle")).filter((c) => !c.closest("defs"));
     // outer ring + inner ring + day/night band (no core circle).
@@ -449,16 +426,16 @@ describe("renderSaturn", () => {
 
     const band = svg.querySelector('circle[clip-path="url(#saturn-shadow)"]');
     expect(band).not.toBeNull();
-    expect(requireDefined(band).getAttribute("mask")).toBe("url(#saturn-core-cut)");
+    expect(band!.getAttribute("mask")).toBe("url(#saturn-core-cut)");
     expect(circles[circles.length - 1]).toBe(band);
   });
 
   it("2d + day/night: flat core circle + the elliptical wash + the ring band", () => {
     const svg = createSvg();
-    renderSaturn(svg, 520, 300, requireDefined(saturn), { sphere: false, dayNight: true });
+    renderSaturn(svg, 520, 300, saturn!, { sphere: false, dayNight: true });
     expect(svg.querySelector("image")).toBeNull();
     expect(svg.querySelector('circle[fill="#e2c58c"]')).not.toBeNull();
-    expect(requireDefined(svg.querySelector("path")).getAttribute("d")).toBe(
+    expect(svg.querySelector("path")!.getAttribute("d")).toBe(
       terminatorShadowPath(520, 300, 13, TERMINATOR_BOW)
     );
     expect(svg.querySelector('circle[clip-path="url(#saturn-shadow)"]')).not.toBeNull();
@@ -466,11 +443,9 @@ describe("renderSaturn", () => {
 
   it("shade { sphere: false, dayNight: false }: just the flat-fill body + two rings", () => {
     const svg = createSvg();
-    renderSaturn(svg, 520, 300, requireDefined(saturn), { sphere: false, dayNight: false });
+    renderSaturn(svg, 520, 300, saturn!, { sphere: false, dayNight: false });
     expect(svg.querySelectorAll("circle").length).toBe(3);
-    expect(requireDefined(svg.querySelector("circle")).getAttribute("fill")).toBe(
-      requireDefined(saturn).color
-    );
+    expect(svg.querySelector("circle")!.getAttribute("fill")).toBe(saturn!.color);
     expect(svg.querySelector('circle[clip-path="url(#saturn-shadow)"]')).toBeNull();
     expect(svg.querySelector("image")).toBeNull();
   });
@@ -489,12 +464,9 @@ describe("renderSphereSprite", () => {
     expect(svg.querySelectorAll("defs filter#tint-c04a1f").length).toBe(1);
 
     const fcm = svg.querySelector("defs filter#tint-3f7fc4 feColorMatrix");
-    expect(requireDefined(fcm).getAttribute("type")).toBe("matrix");
+    expect(fcm!.getAttribute("type")).toBe("matrix");
     // diagonal R,G,B scale = the hue's channels / 255 (0x3f/255, 0x7f/255, 0xc4/255)
-    const vals = requireDefined(requireDefined(fcm).getAttribute("values"))
-      .trim()
-      .split(/\s+/)
-      .map(Number);
+    const vals = fcm!.getAttribute("values")!.trim().split(/\s+/).map(Number);
     expect(vals[0]).toBeCloseTo(0x3f / 255, 5);
     expect(vals[6]).toBeCloseTo(0x7f / 255, 5);
     expect(vals[12]).toBeCloseTo(0xc4 / 255, 5);
@@ -506,10 +478,7 @@ describe("renderSphereSprite", () => {
 
     const fcm = svg.querySelector("defs filter#tint-aabbcc feColorMatrix");
     expect(fcm).not.toBeNull();
-    const vals = requireDefined(requireDefined(fcm).getAttribute("values"))
-      .trim()
-      .split(/\s+/)
-      .map(Number);
+    const vals = fcm!.getAttribute("values")!.trim().split(/\s+/).map(Number);
     expect(vals[0]).toBeCloseTo(0xaa / 255, 5);
     expect(vals[6]).toBeCloseTo(0xbb / 255, 5);
     expect(vals[12]).toBeCloseTo(0xcc / 255, 5);
@@ -531,12 +500,12 @@ describe("renderSunHalo", () => {
     const defs = svg.querySelector("defs");
     expect(defs).not.toBeNull();
 
-    const gradient = requireDefined(defs).querySelector("radialGradient#sun-halo");
+    const gradient = defs!.querySelector("radialGradient#sun-halo");
     expect(gradient).not.toBeNull();
 
-    const stops = requireDefined(gradient).querySelectorAll("stop");
+    const stops = gradient!.querySelectorAll("stop");
     expect(stops.length).toBeGreaterThanOrEqual(3);
-    expect(requireDefined(stops[stops.length - 1]).getAttribute("stop-opacity")).toBe("0");
+    expect(stops[stops.length - 1]!.getAttribute("stop-opacity")).toBe("0");
   });
 
   it("appends exactly one halo circle (id='sun-halo-glow') at CENTER, sized to the full view", () => {
@@ -547,12 +516,12 @@ describe("renderSunHalo", () => {
     expect(halos.length).toBe(1);
 
     const [halo] = halos;
-    expect(requireDefined(halo).getAttribute("id")).toBe("sun-halo-glow");
-    expect(requireDefined(halo).getAttribute("cx")).toBe(String(CENTER));
-    expect(requireDefined(halo).getAttribute("cy")).toBe(String(CENTER));
+    expect(halo!.getAttribute("id")).toBe("sun-halo-glow");
+    expect(halo!.getAttribute("cx")).toBe(String(CENTER));
+    expect(halo!.getAttribute("cy")).toBe(String(CENTER));
     // Initial radius covers HALO_VIEW_FRACTION of the un-zoomed 800px view.
-    expect(Number(requireDefined(halo).getAttribute("r"))).toBe(VIEW_SIZE * HALO_VIEW_FRACTION);
-    expect(Number(requireDefined(halo).getAttribute("r"))).toBeGreaterThan(SUN.size);
+    expect(Number(halo!.getAttribute("r"))).toBe(VIEW_SIZE * HALO_VIEW_FRACTION);
+    expect(Number(halo!.getAttribute("r"))).toBeGreaterThan(SUN.size);
   });
 });
 

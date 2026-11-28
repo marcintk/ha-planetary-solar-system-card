@@ -16,7 +16,6 @@ import {
   renderObserverNeedle,
 } from "../../src/renderer/observer.js";
 import { CENTER, MAX_RADIUS, SVG_NS } from "../../src/renderer/svg-utils.js";
-import { requireDefined } from "../../src/require-defined.js";
 
 function createSvg() {
   return document.createElementNS(SVG_NS, "svg");
@@ -55,7 +54,7 @@ describe("calculateObserverAngle", () => {
     const earth = PLANETS.find((p) => p.name === "Earth");
     const date7am = new Date("2026-02-14T07:00:00");
     const date7pm = new Date("2026-02-14T19:00:00");
-    const earthAngle = calculatePlanetPosition(requireDefined(earth), date7am);
+    const earthAngle = calculatePlanetPosition(earth!, date7am);
     const obs7am = calculateObserverAngle(earthAngle, date7am);
     const obs7pm = calculateObserverAngle(earthAngle, date7pm);
     expect(angleDiff(obs7am, obs7pm)).toBeCloseTo(Math.PI, 3);
@@ -120,8 +119,8 @@ describe("cone color constants", () => {
     // on both themes; the underlying hue's RGB sum should still fall monotonically across
     // the elevation bands as the sky gets darker.
     const rgbSum = (c: string) => {
-      const [, r, g, b] = requireDefined(c.match(/rgb\((\d+), (\d+), (\d+)\)/)).map(Number);
-      return requireDefined(r) + requireDefined(g) + requireDefined(b);
+      const [, r, g, b] = c.match(/rgb\((\d+), (\d+), (\d+)\)/)!.map(Number);
+      return r! + g! + b!;
     };
     expect(rgbSum(CONE_CIVIL)).toBeGreaterThan(rgbSum(CONE_NAUTICAL));
     expect(rgbSum(CONE_NAUTICAL)).toBeGreaterThan(rgbSum(CONE_ASTRONOMICAL));
@@ -140,8 +139,8 @@ describe("renderObserverNeedle", () => {
     const svg = createSvg();
     renderObserverNeedle(svg, 350, 450, 0, 10);
     const line = svg.querySelector("line");
-    expect(requireDefined(line).getAttribute("x1")).toBe("350");
-    expect(requireDefined(line).getAttribute("y1")).toBe("450");
+    expect(line!.getAttribute("x1")).toBe("350");
+    expect(line!.getAttribute("y1")).toBe("450");
   });
 
   it("needle length equals earthSize", () => {
@@ -149,12 +148,8 @@ describe("renderObserverNeedle", () => {
     const earthSize = 10;
     renderObserverNeedle(svg, 400, 400, 0, earthSize);
     const line = svg.querySelector("line");
-    const dx =
-      Number(requireDefined(line).getAttribute("x2")) -
-      Number(requireDefined(line).getAttribute("x1"));
-    const dy =
-      Number(requireDefined(line).getAttribute("y2")) -
-      Number(requireDefined(line).getAttribute("y1"));
+    const dx = Number(line!.getAttribute("x2")) - Number(line!.getAttribute("x1"));
+    const dy = Number(line!.getAttribute("y2")) - Number(line!.getAttribute("y1"));
     expect(Math.sqrt(dx * dx + dy * dy)).toBeCloseTo(earthSize, 5);
   });
 
@@ -163,12 +158,8 @@ describe("renderObserverNeedle", () => {
     const observerAngle = Math.PI / 4; // 45°
     renderObserverNeedle(svg, 400, 400, observerAngle, 20);
     const line = svg.querySelector("line");
-    const dx =
-      Number(requireDefined(line).getAttribute("x2")) -
-      Number(requireDefined(line).getAttribute("x1"));
-    const dy =
-      Number(requireDefined(line).getAttribute("y2")) -
-      Number(requireDefined(line).getAttribute("y1"));
+    const dx = Number(line!.getAttribute("x2")) - Number(line!.getAttribute("x1"));
+    const dy = Number(line!.getAttribute("y2")) - Number(line!.getAttribute("y1"));
     const actual = Math.atan2(-dy, dx); // SVG y-axis is inverted
     expect(angleDiff(actual, observerAngle)).toBeLessThan(0.001);
   });
@@ -178,7 +169,7 @@ describe("renderObserverNeedle", () => {
     renderObserverNeedle(svg, 400, 400, 0, 10);
     const dot = svg.querySelector("circle");
     expect(dot).not.toBeNull();
-    expect(requireDefined(dot).getAttribute("r")).toBe("2");
+    expect(dot!.getAttribute("r")).toBe("2");
   });
 
   it("tip dot is positioned at the end of the needle", () => {
@@ -186,8 +177,8 @@ describe("renderObserverNeedle", () => {
     renderObserverNeedle(svg, 400, 400, 0, 10); // angle=0 → tip at (410, 400)
     const line = svg.querySelector("line");
     const dot = svg.querySelector("circle");
-    expect(requireDefined(dot).getAttribute("cx")).toBe(requireDefined(line).getAttribute("x2"));
-    expect(requireDefined(dot).getAttribute("cy")).toBe(requireDefined(line).getAttribute("y2"));
+    expect(dot!.getAttribute("cx")).toBe(line!.getAttribute("x2"));
+    expect(dot!.getAttribute("cy")).toBe(line!.getAttribute("y2"));
   });
 
   it("eclipticViewDirection=1 mirrors tip Y around earthY compared to eclipticViewDirection=-1", () => {
@@ -203,12 +194,10 @@ describe("renderObserverNeedle", () => {
     renderObserverNeedle(svgFlipped, 400, earthY, angle, size, 1);
     const lineFlipped = svgFlipped.querySelector("line");
 
-    const y1 = Number(requireDefined(lineNormal).getAttribute("y2"));
-    const y2 = Number(requireDefined(lineFlipped).getAttribute("y2"));
+    const y1 = Number(lineNormal!.getAttribute("y2"));
+    const y2 = Number(lineFlipped!.getAttribute("y2"));
     expect(y1 + y2).toBeCloseTo(2 * earthY, 5);
-    expect(requireDefined(lineNormal).getAttribute("x2")).toBe(
-      requireDefined(lineFlipped).getAttribute("x2")
-    );
+    expect(lineNormal!.getAttribute("x2")).toBe(lineFlipped!.getAttribute("x2"));
   });
 });
 
@@ -225,16 +214,8 @@ describe("renderDayNightSplit flip_view", () => {
     const pathFlipped = svgFlipped.querySelector("clipPath path");
 
     // Anchor Y is the first pair of numbers in the path "M anchorX anchorY ..."
-    const anchorYNormal = Number(
-      requireDefined(
-        requireDefined(requireDefined(pathNormal).getAttribute("d")).match(/[-\d.]+/g)
-      )[1]
-    );
-    const anchorYFlipped = Number(
-      requireDefined(
-        requireDefined(requireDefined(pathFlipped).getAttribute("d")).match(/[-\d.]+/g)
-      )[1]
-    );
+    const anchorYNormal = Number(pathNormal!.getAttribute("d")!.match(/[-\d.]+/g)![1]);
+    const anchorYFlipped = Number(pathFlipped!.getAttribute("d")!.match(/[-\d.]+/g)![1]);
     expect(anchorYNormal + anchorYFlipped).toBeCloseTo(2 * CENTER, 1);
   });
 });
@@ -249,9 +230,10 @@ describe("renderDayNightSplit cone bisector geometry", () => {
   // antiparallel (sum ≈ 0), so fall back to leftAngleMath − π/2 (exact algebraic form).
   function coneBisectorAngle(svg: SVGElement): number {
     const path = svg.querySelector("clipPath path");
-    const coords = requireDefined(
-      requireDefined(requireDefined(path).getAttribute("d")).match(/-?[\d.]+/g)
-    ).map(Number);
+    const coords = path!
+      .getAttribute("d")!
+      .match(/-?[\d.]+/g)!
+      .map(Number);
     const anchorX = coords[0];
     const anchorY = coords[1];
     const leftX = coords[2];
@@ -259,10 +241,10 @@ describe("renderDayNightSplit cone bisector geometry", () => {
     const rightX = coords[9];
     const rightY = coords[10];
     // SVG y is inverted (eclipticViewDirection = -1), flip back to math coords
-    const lx = requireDefined(leftX) - requireDefined(anchorX);
-    const ly = -(requireDefined(leftY) - requireDefined(anchorY));
-    const rx = requireDefined(rightX) - requireDefined(anchorX);
-    const ry = -(requireDefined(rightY) - requireDefined(anchorY));
+    const lx = leftX! - anchorX!;
+    const ly = -(leftY! - anchorY!);
+    const rx = rightX! - anchorX!;
+    const ry = -(rightY! - anchorY!);
     const ll = Math.sqrt(lx * lx + ly * ly);
     const rl = Math.sqrt(rx * rx + ry * ry);
     const sx = lx / ll + rx / rl;
@@ -280,7 +262,7 @@ describe("renderDayNightSplit cone bisector geometry", () => {
     // Prove the pre-fix angle is wrong: timezone-based observerAngle is > 90° from sunDir.
     // Uses explicit timezone so the result is deterministic regardless of locale.
     const date = new Date("2025-07-15T19:00:00Z");
-    const earthAngle = calculatePlanetPosition(requireDefined(earth), date);
+    const earthAngle = calculatePlanetPosition(earth!, date);
     const sunDir = earthAngle + Math.PI;
     const observerAngle2D = calculateObserverAngle(earthAngle, date, "Europe/London", 0);
     const diffFromSun = Math.abs(
@@ -294,7 +276,7 @@ describe("renderDayNightSplit cone bisector geometry", () => {
     // so the cone must open toward the lit half-space.
     const date = new Date("2025-07-15T19:00:00Z");
     const locationData = { lat: 55, lon: 0, timezone: "Europe/London", zoneOverride: false };
-    const earthAngle = calculatePlanetPosition(requireDefined(earth), date);
+    const earthAngle = calculatePlanetPosition(earth!, date);
     const sunDir = earthAngle + Math.PI;
 
     const svg = createSvg();
@@ -311,7 +293,7 @@ describe("renderDayNightSplit cone bisector geometry", () => {
     // End-to-end check: bisector read from SVG should match the angle the fix computes.
     const date = new Date("2025-07-15T19:00:00Z");
     const locationData = { lat: 55, lon: 0, timezone: "Europe/London", zoneOverride: false };
-    const earthAngle = calculatePlanetPosition(requireDefined(earth), date);
+    const earthAngle = calculatePlanetPosition(earth!, date);
     const expectedBisector =
       earthAngle + Math.PI + computeZenithAngleFromSun(locationData.lat, locationData.lon, date);
 
@@ -336,11 +318,10 @@ describe("renderDayNightSplit cone bisector geometry", () => {
     renderDayNightSplit(svgSouth, 200, date, locationData, 1);
 
     const sweepFlagOf = (svg: SVGElement) =>
-      requireDefined(
-        requireDefined(requireDefined(svg.querySelector("clipPath path")).getAttribute("d")).match(
-          /A [\d.]+ [\d.]+ 0 (\d) (\d)/
-        )
-      )[2];
+      svg
+        .querySelector("clipPath path")!
+        .getAttribute("d")!
+        .match(/A [\d.]+ [\d.]+ 0 (\d) (\d)/)![2];
 
     expect(sweepFlagOf(svgNorth)).toBe("1");
     expect(sweepFlagOf(svgSouth)).toBe("0");
@@ -390,10 +371,10 @@ describe("renderDayNightSplit horizon and zenith lines", () => {
     const lines = svg.querySelectorAll('line[stroke-dasharray="4, 4"]');
     const horizon = lines[0];
 
-    const x1 = Number(requireDefined(horizon).getAttribute("x1"));
-    const y1 = Number(requireDefined(horizon).getAttribute("y1"));
-    const x2 = Number(requireDefined(horizon).getAttribute("x2"));
-    const y2 = Number(requireDefined(horizon).getAttribute("y2"));
+    const x1 = Number(horizon!.getAttribute("x1"));
+    const y1 = Number(horizon!.getAttribute("y1"));
+    const x2 = Number(horizon!.getAttribute("x2"));
+    const y2 = Number(horizon!.getAttribute("y2"));
 
     // Each endpoint should be approximately CLIP_R + EXTRA from the SVG centre
     const dist1 = Math.sqrt((x1 - CENTER) ** 2 + (y1 - CENTER) ** 2);
@@ -412,18 +393,10 @@ describe("renderDayNightSplit horizon and zenith lines", () => {
     const zenith = lines[1];
 
     // Compute direction vectors
-    const hDx =
-      Number(requireDefined(horizon).getAttribute("x2")) -
-      Number(requireDefined(horizon).getAttribute("x1"));
-    const hDy =
-      Number(requireDefined(horizon).getAttribute("y2")) -
-      Number(requireDefined(horizon).getAttribute("y1"));
-    const zDx =
-      Number(requireDefined(zenith).getAttribute("x2")) -
-      Number(requireDefined(zenith).getAttribute("x1"));
-    const zDy =
-      Number(requireDefined(zenith).getAttribute("y2")) -
-      Number(requireDefined(zenith).getAttribute("y1"));
+    const hDx = Number(horizon!.getAttribute("x2")) - Number(horizon!.getAttribute("x1"));
+    const hDy = Number(horizon!.getAttribute("y2")) - Number(horizon!.getAttribute("y1"));
+    const zDx = Number(zenith!.getAttribute("x2")) - Number(zenith!.getAttribute("x1"));
+    const zDy = Number(zenith!.getAttribute("y2")) - Number(zenith!.getAttribute("y1"));
 
     // Dot product of perpendicular vectors should be ~0
     const dot = hDx * zDx + hDy * zDy;
@@ -437,10 +410,10 @@ describe("renderDayNightSplit horizon and zenith lines", () => {
     const lines = svg.querySelectorAll('line[stroke-dasharray="4, 4"]');
     const zenith = lines[1];
 
-    const x1 = Number(requireDefined(zenith).getAttribute("x1"));
-    const y1 = Number(requireDefined(zenith).getAttribute("y1"));
-    const x2 = Number(requireDefined(zenith).getAttribute("x2"));
-    const y2 = Number(requireDefined(zenith).getAttribute("y2"));
+    const x1 = Number(zenith!.getAttribute("x1"));
+    const y1 = Number(zenith!.getAttribute("y1"));
+    const x2 = Number(zenith!.getAttribute("x2"));
+    const y2 = Number(zenith!.getAttribute("y2"));
 
     // One endpoint (x1,y1) should be near Earth's orbital position (the anchor)
     // while the other (x2,y2) extends outward to the clip circle
@@ -498,7 +471,7 @@ describe("computeZenithAngleFromSun", () => {
   it("with lat/lon at high latitude summer, angle stays within 90° of Sun (day), unlike raw 2D angle", () => {
     // July at 55°N, 19:00 UTC: 2D model says night (~105° from Sun), spherical says day (+9.4°)
     const date = new Date("2025-07-15T19:00:00Z");
-    const earthAngle = calculatePlanetPosition(requireDefined(earth), date);
+    const earthAngle = calculatePlanetPosition(earth!, date);
     const sunDir = earthAngle + Math.PI;
     const observerAngle2D = calculateObserverAngle(earthAngle, date, "Europe/London", 0);
     const diff2D = Math.abs(

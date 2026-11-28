@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ImageResolver } from "../../../src/card/gallery/image-resolver.js";
 import { IMAGE_SOURCES } from "../../../src/card/gallery/sources.js";
 import { urlCache } from "../../../src/card/gallery/url-cache.js";
-import { requireDefined } from "../../../src/require-defined.js";
 
 function stubImagePreload() {
   vi.stubGlobal(
@@ -112,7 +111,7 @@ describe("ImageResolver", () => {
 
       const [outcome] = await resolver.resolveAll(["sun"]);
 
-      expect(requireDefined(outcome).result.status).toBe("rejected");
+      expect(outcome!.result.status).toBe("rejected");
       expect(resolver.failureCount("sun")).toBeGreaterThan(0);
     });
 
@@ -141,7 +140,7 @@ describe("ImageResolver", () => {
 
       const [outcome] = await resolver.resolveAll(["moon"]);
 
-      expect(requireDefined(outcome).result.status).toBe("rejected");
+      expect(outcome!.result.status).toBe("rejected");
       expect(resolver.isPermanentlyUnavailable("moon")).toBe(true);
       expect(resolver.isPermanentlyUnavailable("mymoon")).toBe(false);
       expect(resolver.isPermanentlyUnavailable("sun")).toBe(false);
@@ -156,8 +155,8 @@ describe("ImageResolver", () => {
 
         const [outcome] = await resolver.resolveAll([source]);
 
-        expect(requireDefined(outcome).result.status).toBe("rejected");
-        expect((requireDefined(outcome).result as PromiseRejectedResult).reason.message).toBe(
+        expect(outcome!.result.status).toBe("rejected");
+        expect((outcome!.result as PromiseRejectedResult).reason.message).toBe(
           `${source} is in cooldown after repeated failures`
         );
       }

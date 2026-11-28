@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from "vitest";
-import { requireDefined } from "../../src/require-defined.js";
 import { createAndMount, setupCardTest } from "./helpers.js";
 
 setupCardTest();
@@ -29,35 +28,33 @@ describe("SolarViewCard status bar", () => {
 
     it("renders two child spans when location and next transition are available", () => {
       const card = createCardWithLocation();
-      const bar = requireDefined(card.shadowRoot).querySelector(".status-bar");
-      const spans = requireDefined(bar).querySelectorAll("span");
+      const bar = card.shadowRoot!.querySelector(".status-bar");
+      const spans = bar!.querySelectorAll("span");
       expect(spans).toHaveLength(2);
       card.remove();
     });
 
     it("left span contains location name, mode, and elevation", () => {
       const card = createCardWithLocation();
-      const bar = requireDefined(card.shadowRoot).querySelector(".status-bar");
-      const leftSpan = requireDefined(bar).querySelector("span:first-child");
-      expect(requireDefined(leftSpan).textContent).toMatch(/London \| .+ \(-?\d+°\)/);
+      const bar = card.shadowRoot!.querySelector(".status-bar");
+      const leftSpan = bar!.querySelector("span:first-child");
+      expect(leftSpan!.textContent).toMatch(/London \| .+ \(-?\d+°\)/);
       card.remove();
     });
 
     it("left span contains the Moon's altitude alongside the Sun's", () => {
       const card = createCardWithLocation();
-      const bar = requireDefined(card.shadowRoot).querySelector(".status-bar");
-      const leftSpan = requireDefined(bar).querySelector("span:first-child");
-      expect(requireDefined(leftSpan).textContent).toMatch(
-        /London \| .+ \(-?\d+°\) \| Moon \(-?\d+°\)/
-      );
+      const bar = card.shadowRoot!.querySelector(".status-bar");
+      const leftSpan = bar!.querySelector("span:first-child");
+      expect(leftSpan!.textContent).toMatch(/London \| .+ \(-?\d+°\) \| Moon \(-?\d+°\)/);
       card.remove();
     });
 
     it("right span contains Next: <mode-name> (<HH:MM>)", () => {
       const card = createCardWithLocation();
-      const bar = requireDefined(card.shadowRoot).querySelector(".status-bar");
-      const spans = requireDefined(bar).querySelectorAll("span");
-      expect(requireDefined(spans[1]).textContent).toMatch(/^Next: .+ \(\d{2}:\d{2}\)$/);
+      const bar = card.shadowRoot!.querySelector(".status-bar");
+      const spans = bar!.querySelectorAll("span");
+      expect(spans[1]!.textContent).toMatch(/^Next: .+ \(\d{2}:\d{2}\)$/);
       card.remove();
     });
 
@@ -83,8 +80,8 @@ describe("SolarViewCard status bar", () => {
       card._dateNav.currentDate = date;
       document.body.appendChild(card);
       card._render();
-      const spans = requireDefined(card.shadowRoot).querySelectorAll(".status-bar span");
-      const text = requireDefined(spans[1]).textContent;
+      const spans = card.shadowRoot!.querySelectorAll(".status-bar span");
+      const text = spans[1]!.textContent;
       card.remove();
       const m = /\((\d{2}):(\d{2}) (.+)\)$/.exec(text);
       if (!m) throw new Error(`unexpected Next span: ${text}`);
@@ -138,8 +135,8 @@ describe("SolarViewCard status bar", () => {
     it("only one span rendered when no transition found within 24h (polar night)", () => {
       // 89°N in deep winter: sun stays at ~-22° all day, no threshold crossing
       const card = createCardWithLocation(89, 0, new Date("2026-12-21T12:00:00Z"));
-      const bar = requireDefined(card.shadowRoot).querySelector(".status-bar");
-      const spans = requireDefined(bar).querySelectorAll("span");
+      const bar = card.shadowRoot!.querySelector(".status-bar");
+      const spans = bar!.querySelectorAll("span");
       expect(spans).toHaveLength(1);
       card.remove();
     });
@@ -148,7 +145,7 @@ describe("SolarViewCard status bar", () => {
   describe("version display", () => {
     it("hides version by default", () => {
       const card = createAndMount();
-      expect(requireDefined(card.shadowRoot).querySelector(".card-version")).toBeNull();
+      expect(card.shadowRoot!.querySelector(".card-version")).toBeNull();
       card.remove();
     });
 
@@ -157,9 +154,9 @@ describe("SolarViewCard status bar", () => {
       card.hass = { config: { latitude: 51.5, longitude: -0.1 } };
       card.setConfig({ show_version: true });
       card._render();
-      const el = requireDefined(card.shadowRoot).querySelector(".card-version");
+      const el = card.shadowRoot!.querySelector(".card-version");
       expect(el).toBeTruthy();
-      expect(requireDefined(el).textContent).toMatch(/^v/);
+      expect(el!.textContent).toMatch(/^v/);
       card.remove();
     });
 
@@ -167,7 +164,7 @@ describe("SolarViewCard status bar", () => {
       const card = createAndMount();
       card.setConfig({ show_version: false });
       card._render();
-      expect(requireDefined(card.shadowRoot).querySelector(".card-version")).toBeNull();
+      expect(card.shadowRoot!.querySelector(".card-version")).toBeNull();
       card.remove();
     });
   });
@@ -175,7 +172,7 @@ describe("SolarViewCard status bar", () => {
   describe("debug overlay", () => {
     it("hides by default", () => {
       const card = createAndMount();
-      expect(requireDefined(card.shadowRoot).querySelector(".debug-overlay")).toBeNull();
+      expect(card.shadowRoot!.querySelector(".debug-overlay")).toBeNull();
       card.remove();
     });
 
@@ -186,20 +183,18 @@ describe("SolarViewCard status bar", () => {
       });
       await vi.waitFor(() => expect(card._gallery.debugStats.sun.elapsed).not.toBeNull());
       card._render();
-      const overlay = requireDefined(card.shadowRoot).querySelector(".debug-overlay");
-      const rowText = [...requireDefined(overlay).querySelectorAll("tr")].map(
-        (tr) => tr.textContent
-      );
+      const overlay = card.shadowRoot!.querySelector(".debug-overlay");
+      const rowText = [...overlay!.querySelectorAll("tr")].map((tr) => tr.textContent);
       expect(rowText[1]).toContain("SVS/MM");
       expect(rowText[2]).toContain("SVS/M");
       expect(rowText[3]).toContain("SDO/S");
       expect(rowText[4]).toContain("DSCOVR/E");
-      expect(requireDefined(overlay).textContent).toContain("source");
-      expect(requireDefined(overlay).textContent).toContain("get");
-      expect(requireDefined(overlay).textContent).toContain("fetch");
-      expect(requireDefined(overlay).textContent).toContain("expire");
-      expect(requireDefined(overlay).textContent).toMatch(/\d+ms/);
-      expect(requireDefined(overlay).textContent).toContain("since ");
+      expect(overlay!.textContent).toContain("source");
+      expect(overlay!.textContent).toContain("get");
+      expect(overlay!.textContent).toContain("fetch");
+      expect(overlay!.textContent).toContain("expire");
+      expect(overlay!.textContent).toMatch(/\d+ms/);
+      expect(overlay!.textContent).toContain("since ");
       card.remove();
     });
 
@@ -207,7 +202,7 @@ describe("SolarViewCard status bar", () => {
       const card = createAndMount();
       card.setConfig({ debug: false });
       card._render();
-      expect(requireDefined(card.shadowRoot).querySelector(".debug-overlay")).toBeNull();
+      expect(card.shadowRoot!.querySelector(".debug-overlay")).toBeNull();
       card.remove();
     });
 

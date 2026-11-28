@@ -1,4 +1,3 @@
-import { requireDefined } from "../require-defined.js";
 import type { CelestialBody, MoonData, Planet } from "../types.js";
 
 export const SUN: CelestialBody = {
@@ -94,7 +93,7 @@ export const PLANETS: Planet[] = [
   },
 ];
 
-export const EARTH: Planet = requireDefined(PLANETS[2]);
+export const EARTH: Planet = PLANETS[2]!;
 
 export const MOON: MoonData = {
   name: "Moon",

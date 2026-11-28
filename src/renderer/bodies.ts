@@ -1,4 +1,3 @@
-import { requireDefined } from "../require-defined.js";
 import {
   type CelestialBody,
   type CometVisualEllipse,
@@ -45,7 +44,7 @@ export function normalizeHex(color: string): string {
   if (!m) {
     throw new Error(`expected an #rgb or #rrggbb colour, got ${JSON.stringify(color)}`);
   }
-  const h = requireDefined(m[1]).toLowerCase();
+  const h = m[1]!.toLowerCase();
   return `#${h.length === 3 ? h.replace(/./g, (c) => c + c) : h}`;
 }
 
@@ -192,9 +191,7 @@ export function verticalAxisIntersections(
       eccentricAnomaly: t,
     };
   });
-  return requireDefined(points[0]).y <= requireDefined(points[1]).y
-    ? [requireDefined(points[0]), requireDefined(points[1])]
-    : [requireDefined(points[1]), requireDefined(points[0])];
+  return points[0]!.y <= points[1]!.y ? [points[0]!, points[1]!] : [points[1]!, points[0]!];
 }
 
 export function renderOrbit(

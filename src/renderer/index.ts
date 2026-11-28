@@ -5,7 +5,6 @@ import {
   calculatePlanetOrbit,
 } from "../astronomy/orbital-mechanics.js";
 import { EARTH, MOON, MOON_PIXEL_OFFSET, PLANETS, SUN } from "../astronomy/planet-data.js";
-import { requireDefined } from "../require-defined.js";
 import {
   type Colors,
   DEFAULT_SHADE,
@@ -79,7 +78,7 @@ export function renderSolarSystem(
   // ellipse so the marker (drawn from the same ellipse) never drifts off
   // the ring (#94).
   const planetEllipses = PLANETS.map((planet, i) => {
-    const packedOffset = requireDefined(orbitRadii[i]) - auToRadius(planet.au);
+    const packedOffset = orbitRadii[i]! - auToRadius(planet.au);
     return computePlanetVisualEllipse(planet, packedOffset);
   });
 
@@ -87,7 +86,7 @@ export function renderSolarSystem(
   const earthRadius = orbitRadii[EARTH_INDEX];
   const observerAngle = renderDayNightSplit(
     svg,
-    requireDefined(earthRadius),
+    earthRadius!,
     date,
     locationData,
     eclipticViewDirection,
@@ -99,12 +98,7 @@ export function renderSolarSystem(
 
   // Draw orbits (planets then comets, so all orbits are behind bodies)
   planetEllipses.forEach((ellipse, i) => {
-    renderOrbit(
-      svg,
-      ellipse,
-      eclipticViewDirection,
-      requireDefined(ORBIT_LABEL_AU[requireDefined(PLANETS[i]).name])
-    );
+    renderOrbit(svg, ellipse, eclipticViewDirection, ORBIT_LABEL_AU[PLANETS[i]!.name]!);
   });
   for (const comet of COMETS) {
     renderCometOrbit(svg, comet, eclipticViewDirection);
@@ -122,7 +116,7 @@ export function renderSolarSystem(
 
   PLANETS.forEach((planet, i) => {
     const { angle, trueAnomaly } = calculatePlanetOrbit(planet, date);
-    const { aPx, ePx } = requireDefined(planetEllipses[i]);
+    const { aPx, ePx } = planetEllipses[i]!;
     const { x, y } = polarFromFocus(aPx, ePx, trueAnomaly, angle, eclipticViewDirection);
     if (planet.name === EARTH.name) {
       earthX = x;

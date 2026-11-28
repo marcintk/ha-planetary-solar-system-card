@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { PLANETS } from "../../src/astronomy/planet-data.js";
 import { renderSolarSystem } from "../../src/renderer/index.js";
 import { ORBIT_LABEL_AU } from "../../src/renderer/orbit-labels.js";
-import { requireDefined } from "../../src/require-defined.js";
 
 /**
  * Orbit-ring AU labels vs. real heliocentric distances.
@@ -40,13 +39,13 @@ describe("orbit AU label accuracy", () => {
     "%s: label distance matches the physical value and lies within [perihelion, aphelion]",
     (name) => {
       const planet = planetByName(name);
-      const { minAU, maxAU } = requireDefined(ORBIT_LABEL_AU[name]);
+      const { minAU, maxAU } = ORBIT_LABEL_AU[name]!;
       const expected = EXPECTED_AU[name];
       expect(expected).toBeDefined();
 
       // Locked to the expected physical distance, per planet.
-      expect(minAU).toBeCloseTo(requireDefined(expected).minAU, 3);
-      expect(maxAU).toBeCloseTo(requireDefined(expected).maxAU, 3);
+      expect(minAU).toBeCloseTo(expected!.minAU, 3);
+      expect(maxAU).toBeCloseTo(expected!.maxAU, 3);
 
       // Both readings sit inside the planet's real orbital-distance range.
       const perihelion = planet.au * (1 - planet.eccentricity);
@@ -63,7 +62,7 @@ describe("orbit AU label accuracy", () => {
 
     PLANETS.forEach((planet, i) => {
       const shown = [labels[i * 2], labels[i * 2 + 1]].map((l) =>
-        Number.parseFloat(requireDefined(l).textContent ?? "")
+        Number.parseFloat(l!.textContent ?? "")
       );
 
       const perihelion = planet.au * (1 - planet.eccentricity) - 0.05;
@@ -74,7 +73,7 @@ describe("orbit AU label accuracy", () => {
       }
 
       // The two printed numbers are the precomputed pair, rounded to 1 dp.
-      const { minAU, maxAU } = requireDefined(ORBIT_LABEL_AU[planet.name]);
+      const { minAU, maxAU } = ORBIT_LABEL_AU[planet.name]!;
       expect(shown.slice().sort((a, b) => a - b)).toEqual([
         Number(minAU.toFixed(1)),
         Number(maxAU.toFixed(1)),
@@ -85,7 +84,7 @@ describe("orbit AU label accuracy", () => {
   it("regression (#239): the anti-crowding pixel push-out no longer leaks into the AU value", () => {
     // The bug printed ~1.5 AU for Earth and ~3.0 AU for Mars — both well past
     // their true aphelion (Earth 1.017, Mars 1.662).
-    expect(requireDefined(ORBIT_LABEL_AU.Earth).maxAU).toBeLessThan(1.1);
-    expect(requireDefined(ORBIT_LABEL_AU.Mars).maxAU).toBeLessThan(1.7);
+    expect(ORBIT_LABEL_AU.Earth!.maxAU).toBeLessThan(1.1);
+    expect(ORBIT_LABEL_AU.Mars!.maxAU).toBeLessThan(1.7);
   });
 });

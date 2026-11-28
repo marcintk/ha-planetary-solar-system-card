@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { requireDefined } from "../../src/require-defined.js";
 import {
   clickButton,
   createAndMount,
@@ -22,17 +21,17 @@ describe("SolarViewCard view", () => {
       const card = createAndMount();
       const vb = getSvgViewBox(card);
       expect(vb).toBeTruthy();
-      const parts = requireDefined(vb).split(" ").map(Number);
+      const parts = vb!.split(" ").map(Number);
       expect(parts).toHaveLength(4);
       // Width and height should be equal (square)
-      expect(parts[2]).toBeCloseTo(requireDefined(parts[3]), 1);
+      expect(parts[2]).toBeCloseTo(parts[3]!, 1);
       card.remove();
     });
 
     it("viewBox is square even if bounds are not", () => {
       const card = createAndMount();
       const { width, height } = parseViewBox(card);
-      expect(width).toBeCloseTo(requireDefined(height), 1);
+      expect(width).toBeCloseTo(height!, 1);
       card.remove();
     });
 
@@ -100,17 +99,17 @@ describe("SolarViewCard view", () => {
 
     it("zoom level display shows current level between buttons", () => {
       const card = createAndMount();
-      const levelSpan = requireDefined(card.shadowRoot).querySelector(".zoom-level");
+      const levelSpan = card.shadowRoot!.querySelector(".zoom-level");
       expect(levelSpan).toBeTruthy();
-      expect(requireDefined(levelSpan).textContent).toBe("1");
+      expect(levelSpan!.textContent).toBe("1");
       clickButton(card, "zoom-in");
-      expect(requireDefined(levelSpan).textContent).toBe("2");
+      expect(levelSpan!.textContent).toBe("2");
       card.remove();
     });
 
     it("nav row buttons are in correct order", () => {
       const card = createAndMount({ gallery: { mode: "both" } });
-      const buttons = requireDefined(card.shadowRoot).querySelectorAll(".nav button");
+      const buttons = card.shadowRoot!.querySelectorAll(".nav button");
       const actions = Array.from(buttons).map((el) => (el as HTMLElement).dataset.action);
       expect(actions).toEqual([
         "month-back",
@@ -130,35 +129,33 @@ describe("SolarViewCard view", () => {
 
     it("nav buttons are grouped in a .btn-group container", () => {
       const card = createAndMount({ gallery: { mode: "both" } });
-      const btnGroups = requireDefined(card.shadowRoot).querySelectorAll(".btn-group");
+      const btnGroups = card.shadowRoot!.querySelectorAll(".btn-group");
       expect(btnGroups.length).toBe(3);
       // First group: nav buttons
       const navGroup = btnGroups[0];
-      const navButtons = requireDefined(navGroup).querySelectorAll("button");
+      const navButtons = navGroup!.querySelectorAll("button");
       expect(navButtons.length).toBe(8);
-      expect(requireDefined(navButtons[0]).dataset.action).toBe("month-back");
-      expect(requireDefined(navButtons[7]).dataset.action).toBe("replay");
+      expect(navButtons[0]!.dataset.action).toBe("month-back");
+      expect(navButtons[7]!.dataset.action).toBe("replay");
       // Second group: zoom buttons
       const zoomGroup = btnGroups[1];
-      const zoomButtons = requireDefined(zoomGroup).querySelectorAll("button");
+      const zoomButtons = zoomGroup!.querySelectorAll("button");
       expect(zoomButtons.length).toBe(2);
-      expect(requireDefined(zoomButtons[0]).dataset.action).toBe("zoom-out");
-      expect(requireDefined(zoomButtons[1]).dataset.action).toBe("zoom-in");
-      const levelSpan = requireDefined(zoomGroup).querySelector(".zoom-level");
+      expect(zoomButtons[0]!.dataset.action).toBe("zoom-out");
+      expect(zoomButtons[1]!.dataset.action).toBe("zoom-in");
+      const levelSpan = zoomGroup!.querySelector(".zoom-level");
       expect(levelSpan).toBeTruthy();
       // Third group: gallery button
       const imageGroup = btnGroups[2];
-      const imageButtons = requireDefined(imageGroup).querySelectorAll("button");
+      const imageButtons = imageGroup!.querySelectorAll("button");
       expect(imageButtons.length).toBe(1);
-      expect(requireDefined(imageButtons[0]).dataset.action).toBe("gallery");
+      expect(imageButtons[0]!.dataset.action).toBe("gallery");
       card.remove();
     });
 
     it("replay button is visible by default", () => {
       const card = createAndMount();
-      expect(
-        requireDefined(card.shadowRoot).querySelector('button[data-action="replay"]')
-      ).not.toBeNull();
+      expect(card.shadowRoot!.querySelector('button[data-action="replay"]')).not.toBeNull();
       card.remove();
     });
 
@@ -166,13 +163,13 @@ describe("SolarViewCard view", () => {
       const card = createAndMount();
       const match = getCardCss(card).match(/\.nav\s*\{[^}]*margin-top:\s*(\d+)px/);
       expect(match).not.toBeNull();
-      expect(Number(requireDefined(match)[1])).toBeLessThanOrEqual(2);
+      expect(Number(match![1])).toBeLessThanOrEqual(2);
       card.remove();
     });
 
     it("overflow wrapper exists and style declares overflow hidden", () => {
       const card = createAndMount();
-      const wrapper = requireDefined(card.shadowRoot).querySelector(".solar-view-wrapper");
+      const wrapper = card.shadowRoot!.querySelector(".solar-view-wrapper");
       expect(wrapper).toBeTruthy();
       const css = getCardCss(card);
       expect(css).toContain(".solar-view-wrapper");
@@ -271,42 +268,42 @@ describe("SolarViewCard view", () => {
     });
 
     function nowBtn(card: TestCard) {
-      return requireDefined(card.shadowRoot).querySelector('button[data-action="today"]');
+      return card.shadowRoot!.querySelector('button[data-action="today"]');
     }
 
     it("is not highlighted on a fresh, live, default view", () => {
       const card = createAndMount();
-      expect(requireDefined(nowBtn(card)).classList.contains("active")).toBe(false);
+      expect(nowBtn(card)!.classList.contains("active")).toBe(false);
       card.remove();
     });
 
     it("highlights after a manual zoom, clears on Home", () => {
       const card = createAndMount();
       clickButton(card, "zoom-in");
-      expect(requireDefined(nowBtn(card)).classList.contains("active")).toBe(true);
+      expect(nowBtn(card)!.classList.contains("active")).toBe(true);
 
       clickButton(card, "today");
-      expect(requireDefined(nowBtn(card)).classList.contains("active")).toBe(false);
+      expect(nowBtn(card)!.classList.contains("active")).toBe(false);
       card.remove();
     });
 
     it("highlights after panning, clears on Home", () => {
       const card = createAndMount();
       dragView(card, 60, -30);
-      expect(requireDefined(nowBtn(card)).classList.contains("active")).toBe(true);
+      expect(nowBtn(card)!.classList.contains("active")).toBe(true);
 
       clickButton(card, "today");
-      expect(requireDefined(nowBtn(card)).classList.contains("active")).toBe(false);
+      expect(nowBtn(card)!.classList.contains("active")).toBe(false);
       card.remove();
     });
 
     it("highlights after stepping the date, clears on Home", () => {
       const card = createAndMount();
       clickButton(card, "day-forward");
-      expect(requireDefined(nowBtn(card)).classList.contains("active")).toBe(true);
+      expect(nowBtn(card)!.classList.contains("active")).toBe(true);
 
       clickButton(card, "today");
-      expect(requireDefined(nowBtn(card)).classList.contains("active")).toBe(false);
+      expect(nowBtn(card)!.classList.contains("active")).toBe(false);
       card.remove();
     });
 
@@ -315,15 +312,15 @@ describe("SolarViewCard view", () => {
       const card = document.createElement("ha-planetary-solar-system-card-test");
       card.setConfig({ periodic_zoom_change: true });
       document.body.appendChild(card);
-      expect(requireDefined(nowBtn(card)).classList.contains("active")).toBe(false);
+      expect(nowBtn(card)!.classList.contains("active")).toBe(false);
 
       vi.advanceTimersByTime(60000);
       // The cycle drives the zoom itself — nothing for Home to undo, so no highlight.
-      expect(requireDefined(nowBtn(card)).classList.contains("active")).toBe(false);
+      expect(nowBtn(card)!.classList.contains("active")).toBe(false);
 
       // A real gesture still lights it, cycle or no cycle.
       clickButton(card, "zoom-in");
-      expect(requireDefined(nowBtn(card)).classList.contains("active")).toBe(true);
+      expect(nowBtn(card)!.classList.contains("active")).toBe(true);
       card.remove();
     });
   });
@@ -331,23 +328,19 @@ describe("SolarViewCard view", () => {
   describe("pointer events when not dragging", () => {
     it("pointermove before pointerdown is a no-op", () => {
       const card = createAndMount();
-      const svg = requireDefined(card.shadowRoot).querySelector("#solar-view svg");
+      const svg = card.shadowRoot!.querySelector("#solar-view svg");
       const centerBefore = card._zoom.panZoomState.centerX;
-      requireDefined(svg).dispatchEvent(
-        new PointerEvent("pointermove", { clientX: 300, clientY: 300 })
-      );
+      svg!.dispatchEvent(new PointerEvent("pointermove", { clientX: 300, clientY: 300 }));
       expect(card._zoom.panZoomState.centerX).toBe(centerBefore);
       card.remove();
     });
 
     it("pointerup before pointerdown is a no-op", () => {
       const card = createAndMount();
-      const svg = requireDefined(card.shadowRoot).querySelector("#solar-view svg");
-      requireDefined(svg).releasePointerCapture = () => {};
+      const svg = card.shadowRoot!.querySelector("#solar-view svg");
+      svg!.releasePointerCapture = () => {};
       // Should not throw and dragging flag stays false
-      requireDefined(svg).dispatchEvent(
-        new PointerEvent("pointerup", { clientX: 300, clientY: 300 })
-      );
+      svg!.dispatchEvent(new PointerEvent("pointerup", { clientX: 300, clientY: 300 }));
       expect(card._zoom.isDragging).toBe(false);
       card.remove();
     });
@@ -371,16 +364,16 @@ describe("SolarViewCard view", () => {
 
     it("pointer events are wired up on the SVG", () => {
       const card = createAndMount();
-      const svg = requireDefined(card.shadowRoot).querySelector("#solar-view svg");
+      const svg = card.shadowRoot!.querySelector("#solar-view svg");
       // Simulate pointerdown — should start drag
       const downEvent = new PointerEvent("pointerdown", {
         clientX: 100,
         clientY: 100,
         pointerId: 1,
       });
-      requireDefined(svg).setPointerCapture = () => {};
-      requireDefined(svg).releasePointerCapture = () => {};
-      requireDefined(svg).dispatchEvent(downEvent);
+      svg!.setPointerCapture = () => {};
+      svg!.releasePointerCapture = () => {};
+      svg!.dispatchEvent(downEvent);
       expect(card._zoom.isDragging).toBe(true);
 
       // Simulate pointerup — should end drag
@@ -389,18 +382,18 @@ describe("SolarViewCard view", () => {
         clientY: 150,
         pointerId: 1,
       });
-      requireDefined(svg).dispatchEvent(upEvent);
+      svg!.dispatchEvent(upEvent);
       expect(card._zoom.isDragging).toBe(false);
       card.remove();
     });
 
     it("dragging updates viewBox center position", () => {
       const card = createAndMount();
-      const svg = requireDefined(card.shadowRoot).querySelector("#solar-view svg");
-      requireDefined(svg).setPointerCapture = () => {};
-      requireDefined(svg).releasePointerCapture = () => {};
+      const svg = card.shadowRoot!.querySelector("#solar-view svg");
+      svg!.setPointerCapture = () => {};
+      svg!.releasePointerCapture = () => {};
       // Mock getBoundingClientRect
-      requireDefined(svg).getBoundingClientRect = () =>
+      svg!.getBoundingClientRect = () =>
         ({ width: 400, height: 400, x: 0, y: 0, top: 0, left: 0 }) as DOMRect;
 
       const centerBefore = {
@@ -408,17 +401,17 @@ describe("SolarViewCard view", () => {
         y: card._zoom.panZoomState.centerY,
       };
 
-      requireDefined(svg).dispatchEvent(
+      svg!.dispatchEvent(
         new PointerEvent("pointerdown", { clientX: 200, clientY: 200, pointerId: 1 })
       );
-      requireDefined(svg).dispatchEvent(
+      svg!.dispatchEvent(
         new PointerEvent("pointermove", { clientX: 250, clientY: 200, pointerId: 1 })
       );
 
       // Dragging right should decrease centerX (content moves right)
       expect(card._zoom.panZoomState.centerX).toBeLessThan(centerBefore.x);
 
-      requireDefined(svg).dispatchEvent(
+      svg!.dispatchEvent(
         new PointerEvent("pointerup", { clientX: 250, clientY: 200, pointerId: 1 })
       );
       card.remove();
@@ -453,9 +446,7 @@ describe("SolarViewCard view", () => {
       card.setConfig({ zoom_animate: true });
       document.body.appendChild(card);
       clickButton(card, "zoom-in");
-      expect(
-        requireDefined(requireDefined(card.shadowRoot).querySelector(".zoom-level")).textContent
-      ).toBe("2");
+      expect(card.shadowRoot!.querySelector(".zoom-level")!.textContent).toBe("2");
       card.remove();
     });
 

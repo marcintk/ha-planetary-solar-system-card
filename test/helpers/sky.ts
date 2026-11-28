@@ -1,4 +1,3 @@
-import { requireDefined } from "../../src/require-defined.js";
 /**
  * Shared scan/bisection helpers for the observer suites.
  *
@@ -110,18 +109,8 @@ export function findThresholdCrossings(
   for (let i = 1; i < samples.length; i++) {
     const prev = samples[i - 1];
     const curr = samples[i];
-    if (
-      requireDefined(prev).elev < thresholdDeg &&
-      requireDefined(curr).elev >= thresholdDeg &&
-      !dawn
-    )
-      dawn = requireDefined(curr).time;
-    if (
-      requireDefined(prev).elev >= thresholdDeg &&
-      requireDefined(curr).elev < thresholdDeg &&
-      !dusk
-    )
-      dusk = requireDefined(curr).time;
+    if (prev!.elev < thresholdDeg && curr!.elev >= thresholdDeg && !dawn) dawn = curr!.time;
+    if (prev!.elev >= thresholdDeg && curr!.elev < thresholdDeg && !dusk) dusk = curr!.time;
   }
   return { dawn, dusk };
 }

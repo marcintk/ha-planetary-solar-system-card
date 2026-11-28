@@ -3,7 +3,6 @@ import { SolarView } from "../../src/card/solar-view.js";
 import { ZoomController } from "../../src/card/zoom-controller.js";
 import { HALO_VIEW_FRACTION } from "../../src/renderer/bodies.js";
 import { MARKER_GROUP_ID } from "../../src/renderer/offscreen-markers.js";
-import { requireDefined } from "../../src/require-defined.js";
 
 function mountedView(): { view: SolarView; zoom: ZoomController; container: HTMLElement } {
   const zoom = new ZoomController(
@@ -59,7 +58,7 @@ describe("SolarView.mount", () => {
     // 3d on: bodies are drawn as tinted soft sprites (no rotate transform)
     const sprite = svg.querySelector('use[filter^="url(#tint-"]');
     expect(sprite).not.toBeNull();
-    expect(requireDefined(sprite).getAttribute("transform")).toBeNull();
+    expect(sprite!.getAttribute("transform")).toBeNull();
     // day/night on: the shared terminator wash <path> + Saturn's clipped band
     expect(svg.querySelector('path[fill^="color-mix(in srgb,"]')).not.toBeNull();
     expect(svg.querySelector('circle[clip-path="url(#saturn-shadow)"]')).not.toBeNull();
@@ -97,11 +96,11 @@ describe("SolarView.applyViewState", () => {
 
     svg.getBoundingClientRect = rectFor(400, 400);
     view.applyViewState();
-    const square = requireDefined(svg.getElementById(MARKER_GROUP_ID)).children.length;
+    const square = svg.getElementById(MARKER_GROUP_ID)!.children.length;
 
     svg.getBoundingClientRect = rectFor(800, 400);
     view.applyViewState();
-    const wide = requireDefined(svg.getElementById(MARKER_GROUP_ID)).children.length;
+    const wide = svg.getElementById(MARKER_GROUP_ID)!.children.length;
 
     expect(square).toBeGreaterThan(0);
     expect(wide).toBeLessThan(square);
@@ -114,7 +113,7 @@ describe("SolarView.applyViewState", () => {
     svg.getBoundingClientRect = () =>
       ({ width: 0, height: 0, x: 0, y: 0, top: 0, left: 0 }) as DOMRect;
     view.applyViewState();
-    const points = requireDefined(svg.getElementById(MARKER_GROUP_ID)).querySelector("polygon");
+    const points = svg.getElementById(MARKER_GROUP_ID)!.querySelector("polygon");
     expect(points?.getAttribute("points")).not.toContain("NaN");
   });
 

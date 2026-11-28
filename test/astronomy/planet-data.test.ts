@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { MOON, PLANETS, SUN } from "../../src/astronomy/planet-data.js";
-import { requireDefined } from "../../src/require-defined.js";
 
 describe("planet-data constants", () => {
   it("exports 8 planets", () => {
@@ -9,7 +8,7 @@ describe("planet-data constants", () => {
 
   it("planets are ordered by AU distance", () => {
     for (let i = 1; i < PLANETS.length; i++) {
-      expect(requireDefined(PLANETS[i]).au).toBeGreaterThan(requireDefined(PLANETS[i - 1]).au);
+      expect(PLANETS[i]!.au).toBeGreaterThan(PLANETS[i - 1]!.au);
     }
   });
 
@@ -35,7 +34,7 @@ describe("planet-data constants", () => {
 
   it("Earth has AU of 1.0", () => {
     const earth = PLANETS.find((p) => p.name === "Earth");
-    expect(requireDefined(earth).au).toBe(1.0);
+    expect(earth!.au).toBe(1.0);
   });
 
   it("MOON carries only what the renderer draws with", () => {

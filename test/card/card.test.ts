@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { SolarViewCard } from "../../src/card/card.js";
-import { requireDefined } from "../../src/require-defined.js";
 import { createAndMount, setupCardTest } from "./helpers.js";
 
 setupCardTest();
@@ -47,10 +46,7 @@ describe("SolarViewCard", () => {
     const card = document.createElement("ha-planetary-solar-system-card-test");
     card.setConfig({});
     document.body.appendChild(card);
-    expect(
-      requireDefined(requireDefined(card.shadowRoot).querySelector<HTMLElement>("#solar-view"))
-        .style.maxHeight
-    ).toBe("");
+    expect(card.shadowRoot!.querySelector<HTMLElement>("#solar-view")!.style.maxHeight).toBe("");
     card.remove();
   });
 
@@ -58,10 +54,7 @@ describe("SolarViewCard", () => {
     const card = document.createElement("ha-planetary-solar-system-card-test");
     card.setConfig({ height: "auto" });
     document.body.appendChild(card);
-    expect(
-      requireDefined(requireDefined(card.shadowRoot).querySelector<HTMLElement>("#solar-view"))
-        .style.maxHeight
-    ).toBe("");
+    expect(card.shadowRoot!.querySelector<HTMLElement>("#solar-view")!.style.maxHeight).toBe("");
     card.remove();
   });
 
@@ -69,15 +62,12 @@ describe("SolarViewCard", () => {
     const card = document.createElement("ha-planetary-solar-system-card-test");
     card.setConfig({ height: 400 });
     document.body.appendChild(card);
-    expect(
-      requireDefined(requireDefined(card.shadowRoot).querySelector<HTMLElement>("#solar-view"))
-        .style.maxHeight
-    ).toBe("400px");
-    expect(
-      requireDefined(
-        requireDefined(card.shadowRoot).querySelector<HTMLElement>(".image-view-frame")
-      ).style.maxHeight
-    ).toBe("400px");
+    expect(card.shadowRoot!.querySelector<HTMLElement>("#solar-view")!.style.maxHeight).toBe(
+      "400px"
+    );
+    expect(card.shadowRoot!.querySelector<HTMLElement>(".image-view-frame")!.style.maxHeight).toBe(
+      "400px"
+    );
     card.remove();
   });
 
@@ -85,15 +75,12 @@ describe("SolarViewCard", () => {
     const card = document.createElement("ha-planetary-solar-system-card-test");
     card.setConfig({ height: "300px" });
     document.body.appendChild(card);
-    expect(
-      requireDefined(requireDefined(card.shadowRoot).querySelector<HTMLElement>("#solar-view"))
-        .style.maxHeight
-    ).toBe("300px");
-    expect(
-      requireDefined(
-        requireDefined(card.shadowRoot).querySelector<HTMLElement>(".image-view-frame")
-      ).style.maxHeight
-    ).toBe("300px");
+    expect(card.shadowRoot!.querySelector<HTMLElement>("#solar-view")!.style.maxHeight).toBe(
+      "300px"
+    );
+    expect(card.shadowRoot!.querySelector<HTMLElement>(".image-view-frame")!.style.maxHeight).toBe(
+      "300px"
+    );
     card.remove();
   });
 
@@ -101,19 +88,13 @@ describe("SolarViewCard", () => {
     const card = document.createElement("ha-planetary-solar-system-card-test");
     card.setConfig({ height: "50%" });
     document.body.appendChild(card);
+    expect(card.shadowRoot!.querySelector<HTMLElement>("#solar-view")!.style.aspectRatio).toBe(
+      "2 / 1"
+    );
     expect(
-      requireDefined(requireDefined(card.shadowRoot).querySelector<HTMLElement>("#solar-view"))
-        .style.aspectRatio
+      card.shadowRoot!.querySelector<HTMLElement>(".image-view-frame")!.style.aspectRatio
     ).toBe("2 / 1");
-    expect(
-      requireDefined(
-        requireDefined(card.shadowRoot).querySelector<HTMLElement>(".image-view-frame")
-      ).style.aspectRatio
-    ).toBe("2 / 1");
-    expect(
-      requireDefined(requireDefined(card.shadowRoot).querySelector<HTMLElement>("#solar-view"))
-        .style.maxHeight
-    ).toBe("");
+    expect(card.shadowRoot!.querySelector<HTMLElement>("#solar-view")!.style.maxHeight).toBe("");
     card.remove();
   });
 
@@ -121,14 +102,8 @@ describe("SolarViewCard", () => {
     const card = document.createElement("ha-planetary-solar-system-card-test");
     card.setConfig({ height: "0%" });
     document.body.appendChild(card);
-    expect(
-      requireDefined(requireDefined(card.shadowRoot).querySelector<HTMLElement>("#solar-view"))
-        .style.aspectRatio
-    ).toBe("");
-    expect(
-      requireDefined(requireDefined(card.shadowRoot).querySelector<HTMLElement>("#solar-view"))
-        .style.maxHeight
-    ).toBe("");
+    expect(card.shadowRoot!.querySelector<HTMLElement>("#solar-view")!.style.aspectRatio).toBe("");
+    expect(card.shadowRoot!.querySelector<HTMLElement>("#solar-view")!.style.maxHeight).toBe("");
     card.remove();
   });
 
@@ -136,10 +111,7 @@ describe("SolarViewCard", () => {
     const card = document.createElement("ha-planetary-solar-system-card-test");
     card.setConfig({ height: -10 });
     document.body.appendChild(card);
-    expect(
-      requireDefined(requireDefined(card.shadowRoot).querySelector<HTMLElement>("#solar-view"))
-        .style.maxHeight
-    ).toBe("");
+    expect(card.shadowRoot!.querySelector<HTMLElement>("#solar-view")!.style.maxHeight).toBe("");
     card.remove();
   });
 
@@ -147,9 +119,9 @@ describe("SolarViewCard", () => {
     const card = document.createElement("ha-planetary-solar-system-card-test");
     card.setConfig({});
     document.body.appendChild(card);
-    const cardEl = requireDefined(card.shadowRoot).querySelector(".card");
-    expect((requireDefined(cardEl) as HTMLElement).style.background).toBe("");
-    expect((requireDefined(cardEl) as HTMLElement).style.color).toBe("");
+    const cardEl = card.shadowRoot!.querySelector(".card");
+    expect((cardEl! as HTMLElement).style.background).toBe("");
+    expect((cardEl! as HTMLElement).style.color).toBe("");
     card.remove();
   });
 
@@ -157,9 +129,9 @@ describe("SolarViewCard", () => {
     const card = document.createElement("ha-planetary-solar-system-card-test");
     card.setConfig({ theme: "dark" });
     document.body.appendChild(card);
-    const cardEl = requireDefined(card.shadowRoot).querySelector(".card");
-    expect((requireDefined(cardEl) as HTMLElement).style.background).toBe("rgb(28, 28, 28)");
-    expect((requireDefined(cardEl) as HTMLElement).style.color).toBe("rgb(225, 225, 225)");
+    const cardEl = card.shadowRoot!.querySelector(".card");
+    expect((cardEl! as HTMLElement).style.background).toBe("rgb(28, 28, 28)");
+    expect((cardEl! as HTMLElement).style.color).toBe("rgb(225, 225, 225)");
     card.remove();
   });
 
@@ -167,9 +139,9 @@ describe("SolarViewCard", () => {
     const card = document.createElement("ha-planetary-solar-system-card-test");
     card.setConfig({ theme: "light" });
     document.body.appendChild(card);
-    const cardEl = requireDefined(card.shadowRoot).querySelector(".card");
-    expect((requireDefined(cardEl) as HTMLElement).style.background).toBe("rgb(255, 255, 255)");
-    expect((requireDefined(cardEl) as HTMLElement).style.color).toBe("rgb(33, 33, 33)");
+    const cardEl = card.shadowRoot!.querySelector(".card");
+    expect((cardEl! as HTMLElement).style.background).toBe("rgb(255, 255, 255)");
+    expect((cardEl! as HTMLElement).style.color).toBe("rgb(33, 33, 33)");
     card.remove();
   });
 
@@ -177,9 +149,9 @@ describe("SolarViewCard", () => {
     const card = document.createElement("ha-planetary-solar-system-card-test");
     card.setConfig({ theme: "dark", colors: { background: "#ff00ff" } });
     document.body.appendChild(card);
-    const cardEl = requireDefined(card.shadowRoot).querySelector(".card");
-    expect((requireDefined(cardEl) as HTMLElement).style.background).toBe("rgb(255, 0, 255)");
-    expect((requireDefined(cardEl) as HTMLElement).style.color).toBe("rgb(225, 225, 225)");
+    const cardEl = card.shadowRoot!.querySelector(".card");
+    expect((cardEl! as HTMLElement).style.background).toBe("rgb(255, 0, 255)");
+    expect((cardEl! as HTMLElement).style.color).toBe("rgb(225, 225, 225)");
     card.remove();
   });
 
@@ -208,9 +180,9 @@ describe("SolarViewCard", () => {
     const card = document.createElement("ha-planetary-solar-system-card-test");
     card.setConfig({ theme: "purple" });
     document.body.appendChild(card);
-    const cardEl = requireDefined(card.shadowRoot).querySelector(".card");
-    expect((requireDefined(cardEl) as HTMLElement).style.background).toBe("");
-    expect((requireDefined(cardEl) as HTMLElement).style.color).toBe("");
+    const cardEl = card.shadowRoot!.querySelector(".card");
+    expect((cardEl! as HTMLElement).style.background).toBe("");
+    expect((cardEl! as HTMLElement).style.color).toBe("");
     card.remove();
   });
 
@@ -249,7 +221,7 @@ describe("SolarViewCard", () => {
         zoneOverride: false,
       });
       expect(card._location.name).toBe("London");
-      const bar = requireDefined(card.shadowRoot).querySelector(".status-bar");
+      const bar = card.shadowRoot!.querySelector(".status-bar");
       expect(bar).not.toBeNull();
       card.remove();
     });
@@ -265,10 +237,10 @@ describe("SolarViewCard", () => {
         },
       };
       card.hass = hassObj;
-      const htmlAfterFirst = requireDefined(card.shadowRoot).innerHTML;
+      const htmlAfterFirst = card.shadowRoot!.innerHTML;
       card.hass = hassObj;
       // innerHTML should be identical — no re-render occurred
-      expect(requireDefined(card.shadowRoot).innerHTML).toBe(htmlAfterFirst);
+      expect(card.shadowRoot!.innerHTML).toBe(htmlAfterFirst);
       card.remove();
     });
 

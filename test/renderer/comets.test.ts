@@ -14,7 +14,6 @@ import {
   orbitTransformMatrix,
   SVG_NS,
 } from "../../src/renderer/svg-utils.js";
-import { requireDefined } from "../../src/require-defined.js";
 
 function createSvg() {
   return document.createElementNS(SVG_NS, "svg");
@@ -24,7 +23,7 @@ describe("computeCometVisualEllipse", () => {
   const halley = COMETS.find((c) => c.name === "Halley");
 
   it("returns aPx, bPx, cPx, ePx, and rotationDeg", () => {
-    const result = computeCometVisualEllipse(requireDefined(halley));
+    const result = computeCometVisualEllipse(halley!);
     expect(result).toHaveProperty("aPx");
     expect(result).toHaveProperty("bPx");
     expect(result).toHaveProperty("cPx");
@@ -33,30 +32,30 @@ describe("computeCometVisualEllipse", () => {
   });
 
   it("bPx < aPx for an eccentric orbit", () => {
-    const { aPx, bPx } = computeCometVisualEllipse(requireDefined(halley));
+    const { aPx, bPx } = computeCometVisualEllipse(halley!);
     expect(bPx).toBeLessThan(aPx);
     expect(aPx).toBeGreaterThan(0);
     expect(bPx).toBeGreaterThan(0);
   });
 
   it("ePx is between 0 and 1", () => {
-    const { ePx } = computeCometVisualEllipse(requireDefined(halley));
+    const { ePx } = computeCometVisualEllipse(halley!);
     expect(ePx).toBeGreaterThan(0);
     expect(ePx).toBeLessThan(1);
   });
 
   it("rotationDeg matches longitude of perihelion", () => {
-    const { rotationDeg } = computeCometVisualEllipse(requireDefined(halley));
-    expect(rotationDeg).toBe(requireDefined(halley).longitudeOfPerihelion);
+    const { rotationDeg } = computeCometVisualEllipse(halley!);
+    expect(rotationDeg).toBe(halley!.longitudeOfPerihelion);
   });
 
   it("aPx² ≈ bPx² + cPx² (ellipse geometry)", () => {
-    const { aPx, bPx, cPx } = computeCometVisualEllipse(requireDefined(halley));
+    const { aPx, bPx, cPx } = computeCometVisualEllipse(halley!);
     expect(aPx * aPx).toBeCloseTo(bPx * bPx + cPx * cPx, 5);
   });
 
   it("aphelion extends visibly beyond Neptune's pixel radius", () => {
-    const { aPx, cPx } = computeCometVisualEllipse(requireDefined(halley));
+    const { aPx, cPx } = computeCometVisualEllipse(halley!);
     // Aphelion pixel distance from Sun (focus) = aPx + cPx
     const aphelionPx = aPx + cPx;
     const neptunePx = auToRadius(30.05);
@@ -64,14 +63,12 @@ describe("computeCometVisualEllipse", () => {
   });
 
   it("exaggeration amplifies only the portion beyond Neptune", () => {
-    const { aPx, cPx } = computeCometVisualEllipse(requireDefined(halley));
+    const { aPx, cPx } = computeCometVisualEllipse(halley!);
     const aphelionPx = aPx + cPx;
     const neptunePx = auToRadius(30.05);
 
     // Without exaggeration, the aphelion pixel distance would be auToRadius(a*(1+e))
-    const rawAphelionPx = auToRadius(
-      requireDefined(halley).semiMajorAxis * (1 + requireDefined(halley).eccentricity)
-    );
+    const rawAphelionPx = auToRadius(halley!.semiMajorAxis * (1 + halley!.eccentricity));
     const rawExcess = rawAphelionPx - neptunePx;
 
     // With 4x exaggeration: exaggerated = neptunePx + rawExcess * 4
@@ -83,7 +80,7 @@ describe("computeCometVisualEllipse", () => {
   it("no exaggeration when aphelion is within Neptune's orbit", () => {
     // Create a hypothetical comet with aphelion inside Neptune
     const innerComet = {
-      ...requireDefined(halley),
+      ...halley!,
       semiMajorAxis: 5,
       eccentricity: 0.5,
       // aphelion = 5 * 1.5 = 7.5 AU, well within Neptune at 30.05 AU
@@ -96,12 +93,10 @@ describe("computeCometVisualEllipse", () => {
   });
 
   it("perihelion pixel distance is unchanged by exaggeration", () => {
-    const { aPx, cPx } = computeCometVisualEllipse(requireDefined(halley));
+    const { aPx, cPx } = computeCometVisualEllipse(halley!);
     // Perihelion pixel distance from Sun (focus) = aPx - cPx
     const perihelionPx = aPx - cPx;
-    const rawPerihelionPx = auToRadius(
-      requireDefined(halley).semiMajorAxis * (1 - requireDefined(halley).eccentricity)
-    );
+    const rawPerihelionPx = auToRadius(halley!.semiMajorAxis * (1 - halley!.eccentricity));
     expect(perihelionPx).toBeCloseTo(rawPerihelionPx, 2);
   });
 });
@@ -119,11 +114,11 @@ function markerLiesOnEllipse(
     .replace(/matrix\(|\)/g, "")
     .split(",")
     .map(Number);
-  const det = requireDefined(a) * requireDefined(d) - requireDefined(b) * requireDefined(c);
-  const px = markerX - requireDefined(e);
-  const py = markerY - requireDefined(f);
-  const localX = (requireDefined(d) * px - requireDefined(c) * py) / det;
-  const localY = (-requireDefined(b) * px + requireDefined(a) * py) / det;
+  const det = a! * d! - b! * c!;
+  const px = markerX - e!;
+  const py = markerY - f!;
+  const localX = (d! * px - c! * py) / det;
+  const localY = (-b! * px + a! * py) / det;
   const value = (localX / aPx) ** 2 + (localY / bPx) ** 2;
   return Math.abs(value - 1) < 1e-9;
 }
@@ -133,7 +128,7 @@ describe("renderCometOrbit", () => {
 
   it("appends an ellipse element to the SVG", () => {
     const svg = createSvg();
-    renderCometOrbit(svg, requireDefined(halley), -1);
+    renderCometOrbit(svg, halley!, -1);
 
     const ellipse = svg.querySelector("ellipse");
     expect(ellipse).not.toBeNull();
@@ -142,47 +137,47 @@ describe("renderCometOrbit", () => {
 
   it("ellipse is drawn at its own local origin (transform carries it to CENTER)", () => {
     const svg = createSvg();
-    renderCometOrbit(svg, requireDefined(halley), -1);
+    renderCometOrbit(svg, halley!, -1);
 
     const ellipse = svg.querySelector("ellipse");
-    expect(requireDefined(ellipse).getAttribute("cx")).toBe("0");
-    expect(requireDefined(ellipse).getAttribute("cy")).toBe("0");
+    expect(ellipse!.getAttribute("cx")).toBe("0");
+    expect(ellipse!.getAttribute("cy")).toBe("0");
   });
 
   it("ellipse rx and ry match computeCometVisualEllipse", () => {
     const svg = createSvg();
-    renderCometOrbit(svg, requireDefined(halley), -1);
-    const { aPx, bPx } = computeCometVisualEllipse(requireDefined(halley));
+    renderCometOrbit(svg, halley!, -1);
+    const { aPx, bPx } = computeCometVisualEllipse(halley!);
 
     const ellipse = svg.querySelector("ellipse");
-    expect(Number(requireDefined(ellipse).getAttribute("rx"))).toBeCloseTo(aPx, 2);
-    expect(Number(requireDefined(ellipse).getAttribute("ry"))).toBeCloseTo(bPx, 2);
+    expect(Number(ellipse!.getAttribute("rx"))).toBeCloseTo(aPx, 2);
+    expect(Number(ellipse!.getAttribute("ry"))).toBeCloseTo(bPx, 2);
   });
 
   it("ellipse has dashed stroke styling", () => {
     const svg = createSvg();
-    renderCometOrbit(svg, requireDefined(halley), -1);
+    renderCometOrbit(svg, halley!, -1);
 
     const ellipse = svg.querySelector("ellipse");
-    expect(requireDefined(ellipse).getAttribute("stroke-dasharray")).toBe("4, 8");
-    expect(requireDefined(ellipse).getAttribute("stroke-width")).toBe("1");
+    expect(ellipse!.getAttribute("stroke-dasharray")).toBe("4, 8");
+    expect(ellipse!.getAttribute("stroke-width")).toBe("1");
   });
 
   it("ellipse has no fill", () => {
     const svg = createSvg();
-    renderCometOrbit(svg, requireDefined(halley), -1);
+    renderCometOrbit(svg, halley!, -1);
 
     const ellipse = svg.querySelector("ellipse");
-    expect(requireDefined(ellipse).getAttribute("fill")).toBe("none");
+    expect(ellipse!.getAttribute("fill")).toBe("none");
   });
 
   it("ellipse transform is a matrix built from the focus shift and rotation", () => {
     const svg = createSvg();
-    renderCometOrbit(svg, requireDefined(halley), -1);
-    const { cPx, rotationDeg } = computeCometVisualEllipse(requireDefined(halley));
+    renderCometOrbit(svg, halley!, -1);
+    const { cPx, rotationDeg } = computeCometVisualEllipse(halley!);
 
     const ellipse = svg.querySelector("ellipse");
-    const transform = requireDefined(ellipse).getAttribute("transform");
+    const transform = ellipse!.getAttribute("transform");
     expect(transform).toBe(orbitTransformMatrix(cPx, rotationDeg, -1));
   });
 
@@ -190,11 +185,11 @@ describe("renderCometOrbit", () => {
     "comet body (from the same polar-focus formula the renderer uses) lands exactly on the drawn ellipse, eclipticViewDirection=%i",
     (eclipticViewDirection) => {
       const svg = createSvg();
-      renderCometOrbit(svg, requireDefined(halley), eclipticViewDirection);
-      const { aPx, bPx, ePx, rotationDeg } = computeCometVisualEllipse(requireDefined(halley));
+      renderCometOrbit(svg, halley!, eclipticViewDirection);
+      const { aPx, bPx, ePx, rotationDeg } = computeCometVisualEllipse(halley!);
 
       const ellipse = svg.querySelector("ellipse");
-      const transform = requireDefined(ellipse).getAttribute("transform");
+      const transform = ellipse!.getAttribute("transform");
 
       const rotationRad = (rotationDeg * Math.PI) / 180;
       for (const trueAnomaly of [0, Math.PI / 4, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]) {
@@ -202,7 +197,7 @@ describe("renderCometOrbit", () => {
         const rPx = (aPx * (1 - ePx * ePx)) / (1 + ePx * Math.cos(trueAnomaly));
         const bodyX = CENTER + rPx * Math.cos(angle);
         const bodyY = CENTER + eclipticViewDirection * rPx * Math.sin(angle);
-        expect(markerLiesOnEllipse(requireDefined(transform), aPx, bPx, bodyX, bodyY)).toBe(true);
+        expect(markerLiesOnEllipse(transform!, aPx, bPx, bodyX, bodyY)).toBe(true);
       }
     }
   );
@@ -225,29 +220,21 @@ describe("renderCometBody", () => {
 
   it("renders the head as the soft unrotated sprite image (3d + day/night) plus the shared terminator path", () => {
     const svg = createSvg();
-    renderCometBody(svg, bodyX, bodyY, requireDefined(halley), sunX, sunY);
+    renderCometBody(svg, bodyX, bodyY, halley!, sunX, sunY);
 
-    const tintRef = `url(#tint-${requireDefined(halley).color.replace(/[^a-z0-9]/gi, "")})`;
+    const tintRef = `url(#tint-${halley!.color.replace(/[^a-z0-9]/gi, "")})`;
     const img = svg.querySelector(`use[filter="${tintRef}"]`);
     expect(img).not.toBeNull();
-    expect(Number(requireDefined(img).getAttribute("x"))).toBeCloseTo(
-      bodyX - requireDefined(halley).size,
-      6
+    expect(Number(img!.getAttribute("x"))).toBeCloseTo(bodyX - halley!.size, 6);
+    expect(Number(img!.getAttribute("width"))).toBeCloseTo(2 * halley!.size, 6);
+    expect(img!.getAttribute("href")).toBe("#sphere-sprite");
+    expect(svg.querySelector("defs symbol#sphere-sprite image")!.getAttribute("href")).toMatch(
+      /^data:image\/png;base64,/
     );
-    expect(Number(requireDefined(img).getAttribute("width"))).toBeCloseTo(
-      2 * requireDefined(halley).size,
-      6
-    );
-    expect(requireDefined(img).getAttribute("href")).toBe("#sphere-sprite");
-    expect(
-      requireDefined(svg.querySelector("defs symbol#sphere-sprite image")).getAttribute("href")
-    ).toMatch(/^data:image\/png;base64,/);
     // soft sprite -> not rotated toward the Sun; the day/night comes from a terminator <path>.
-    expect(requireDefined(img).getAttribute("transform")).toBeNull();
+    expect(img!.getAttribute("transform")).toBeNull();
     expect(svg.querySelector("path")).not.toBeNull();
-    expect(
-      svg.querySelector(`defs filter#tint-${requireDefined(halley).color.slice(1)}`)
-    ).not.toBeNull();
+    expect(svg.querySelector(`defs filter#tint-${halley!.color.slice(1)}`)).not.toBeNull();
   });
 
   it("2d comet head: flat circle + the elliptical terminator wash pointing anti-sunward", () => {
@@ -255,54 +242,50 @@ describe("renderCometBody", () => {
     // Comet placed cleanly to the right of the Sun; anti-sunward direction is +x.
     const cometX = sunX + 200;
     const cometY = sunY;
-    renderCometBody(svg, cometX, cometY, requireDefined(halley), sunX, sunY, undefined, {
+    renderCometBody(svg, cometX, cometY, halley!, sunX, sunY, undefined, {
       sphere: false,
       dayNight: true,
     });
 
     const shadow = svg.querySelector("path");
     // in-hue dark wash, matching the 3d sprite's dark side (Halley's colour, 28% of it).
-    expect(requireDefined(shadow).getAttribute("fill")).toBe(
-      `color-mix(in srgb, ${requireDefined(halley).color} 28%, black)`
-    );
-    const xs = (
-      requireDefined(requireDefined(shadow).getAttribute("d")).match(/-?\d+(?:\.\d+)?/g) ?? []
-    ).map(Number);
+    expect(shadow!.getAttribute("fill")).toBe(`color-mix(in srgb, ${halley!.color} 28%, black)`);
+    const xs = (shadow!.getAttribute("d")!.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
     // first arc endpoints (the poles) sit at x = cometX
     expect(xs[0]).toBeCloseTo(cometX, 6);
     expect(xs[7]).toBeCloseTo(cometX, 6);
 
     const line = svg.querySelector("line");
-    expect(Number(requireDefined(line).getAttribute("x2"))).toBeGreaterThan(cometX);
+    expect(Number(line!.getAttribute("x2"))).toBeGreaterThan(cometX);
   });
 
   it("appends a tail line element", () => {
     const svg = createSvg();
-    renderCometBody(svg, bodyX, bodyY, requireDefined(halley), sunX, sunY);
+    renderCometBody(svg, bodyX, bodyY, halley!, sunX, sunY);
 
     const line = svg.querySelector("line");
     expect(line).not.toBeNull();
-    expect(requireDefined(line).getAttribute("stroke-linecap")).toBe("round");
+    expect(line!.getAttribute("stroke-linecap")).toBe("round");
   });
 
   it("tail starts at comet position", () => {
     const svg = createSvg();
-    renderCometBody(svg, bodyX, bodyY, requireDefined(halley), sunX, sunY);
+    renderCometBody(svg, bodyX, bodyY, halley!, sunX, sunY);
 
     const line = svg.querySelector("line");
-    expect(Number(requireDefined(line).getAttribute("x1"))).toBe(bodyX);
-    expect(Number(requireDefined(line).getAttribute("y1"))).toBe(bodyY);
+    expect(Number(line!.getAttribute("x1"))).toBe(bodyX);
+    expect(Number(line!.getAttribute("y1"))).toBe(bodyY);
   });
 
   it("tail points away from the Sun", () => {
     const svg = createSvg();
-    renderCometBody(svg, bodyX, bodyY, requireDefined(halley), sunX, sunY);
+    renderCometBody(svg, bodyX, bodyY, halley!, sunX, sunY);
 
     const line = svg.querySelector("line");
-    const x1 = Number(requireDefined(line).getAttribute("x1"));
-    const y1 = Number(requireDefined(line).getAttribute("y1"));
-    const x2 = Number(requireDefined(line).getAttribute("x2"));
-    const y2 = Number(requireDefined(line).getAttribute("y2"));
+    const x1 = Number(line!.getAttribute("x1"));
+    const y1 = Number(line!.getAttribute("y1"));
+    const x2 = Number(line!.getAttribute("x2"));
+    const y2 = Number(line!.getAttribute("y2"));
 
     // Vector from Sun to comet body
     const sunToCometX = bodyX - sunX;
@@ -319,26 +302,26 @@ describe("renderCometBody", () => {
 
   it("tail length uses comet tailLength when no dynamic length provided", () => {
     const svg = createSvg();
-    renderCometBody(svg, bodyX, bodyY, requireDefined(halley), sunX, sunY);
+    renderCometBody(svg, bodyX, bodyY, halley!, sunX, sunY);
 
     const line = svg.querySelector("line");
-    const x2 = Number(requireDefined(line).getAttribute("x2"));
-    const y2 = Number(requireDefined(line).getAttribute("y2"));
+    const x2 = Number(line!.getAttribute("x2"));
+    const y2 = Number(line!.getAttribute("y2"));
 
     const tailDX = x2 - bodyX;
     const tailDY = y2 - bodyY;
     const tailLen = Math.sqrt(tailDX * tailDX + tailDY * tailDY);
-    expect(tailLen).toBeCloseTo(requireDefined(halley).tailLength, 1);
+    expect(tailLen).toBeCloseTo(halley!.tailLength, 1);
   });
 
   it("tail length uses dynamicTailLength when provided", () => {
     const svg = createSvg();
     const dynamicLen = 15;
-    renderCometBody(svg, bodyX, bodyY, requireDefined(halley), sunX, sunY, dynamicLen);
+    renderCometBody(svg, bodyX, bodyY, halley!, sunX, sunY, dynamicLen);
 
     const line = svg.querySelector("line");
-    const x2 = Number(requireDefined(line).getAttribute("x2"));
-    const y2 = Number(requireDefined(line).getAttribute("y2"));
+    const x2 = Number(line!.getAttribute("x2"));
+    const y2 = Number(line!.getAttribute("y2"));
 
     const tailDX = x2 - bodyX;
     const tailDY = y2 - bodyY;
@@ -348,11 +331,11 @@ describe("renderCometBody", () => {
 
   it("dynamicTailLength of 0 produces zero-length tail", () => {
     const svg = createSvg();
-    renderCometBody(svg, bodyX, bodyY, requireDefined(halley), sunX, sunY, 0);
+    renderCometBody(svg, bodyX, bodyY, halley!, sunX, sunY, 0);
 
     const line = svg.querySelector("line");
-    const x2 = Number(requireDefined(line).getAttribute("x2"));
-    const y2 = Number(requireDefined(line).getAttribute("y2"));
+    const x2 = Number(line!.getAttribute("x2"));
+    const y2 = Number(line!.getAttribute("y2"));
 
     expect(x2).toBe(bodyX);
     expect(y2).toBe(bodyY);
@@ -360,25 +343,25 @@ describe("renderCometBody", () => {
 
   it("appends a label with the comet name", () => {
     const svg = createSvg();
-    renderCometBody(svg, bodyX, bodyY, requireDefined(halley), sunX, sunY);
+    renderCometBody(svg, bodyX, bodyY, halley!, sunX, sunY);
 
     const text = svg.querySelector("text");
     expect(text).not.toBeNull();
-    expect(requireDefined(text).textContent).toBe("Halley");
-    expect(requireDefined(text).getAttribute("text-anchor")).toBe("middle");
+    expect(text!.textContent).toBe("Halley");
+    expect(text!.getAttribute("text-anchor")).toBe("middle");
   });
 
   it("label is positioned above the body", () => {
     const svg = createSvg();
-    renderCometBody(svg, bodyX, bodyY, requireDefined(halley), sunX, sunY);
+    renderCometBody(svg, bodyX, bodyY, halley!, sunX, sunY);
 
     const text = svg.querySelector("text");
-    expect(Number(requireDefined(text).getAttribute("y"))).toBeLessThan(bodyY);
+    expect(Number(text!.getAttribute("y"))).toBeLessThan(bodyY);
   });
 
   it("tail renders before the head, head before the label (DOM paint order)", () => {
     const svg = createSvg();
-    renderCometBody(svg, bodyX, bodyY, requireDefined(halley), sunX, sunY);
+    renderCometBody(svg, bodyX, bodyY, halley!, sunX, sunY);
 
     const children = Array.from(svg.children);
     const lineIdx = children.findIndex((el) => el.tagName === "line");
@@ -391,14 +374,14 @@ describe("renderCometBody", () => {
 
   it("handles comet at exact Sun position without error", () => {
     const svg = createSvg();
-    renderCometBody(svg, CENTER, CENTER, requireDefined(halley), CENTER, CENTER);
+    renderCometBody(svg, CENTER, CENTER, halley!, CENTER, CENTER);
 
     const line = svg.querySelector("line");
     expect(line).not.toBeNull();
     // Head still drawn; the sprite is always the soft, unrotated one.
     const head = svg.querySelector("use");
     expect(head).not.toBeNull();
-    expect(requireDefined(head).getAttribute("transform")).toBeNull();
+    expect(head!.getAttribute("transform")).toBeNull();
   });
 });
 
@@ -409,9 +392,9 @@ describe("comets in renderSolarSystem integration", () => {
     for (const name of cometNames) {
       const found = positions.find((p) => p.name === name);
       expect(found).toBeDefined();
-      expect(requireDefined(found).x).toBeDefined();
-      expect(requireDefined(found).y).toBeDefined();
-      expect(requireDefined(found).color).toBeDefined();
+      expect(found!.x).toBeDefined();
+      expect(found!.y).toBeDefined();
+      expect(found!.color).toBeDefined();
     }
   });
 
@@ -441,9 +424,7 @@ describe("comets in renderSolarSystem integration", () => {
 
     const halley1 = p1.find((p) => p.name === "Halley");
     const halley2 = p2.find((p) => p.name === "Halley");
-    const different =
-      requireDefined(halley1).x !== requireDefined(halley2).x ||
-      requireDefined(halley1).y !== requireDefined(halley2).y;
+    const different = halley1!.x !== halley2!.x || halley1!.y !== halley2!.y;
     expect(different).toBe(true);
   });
 
@@ -458,7 +439,7 @@ describe("comets in renderSolarSystem integration", () => {
       const x2 = Number(line.getAttribute("x2"));
       const y2 = Number(line.getAttribute("y2"));
       const len = Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
-      expect(len).toBeLessThanOrEqual(requireDefined(halley).tailLength + 0.1);
+      expect(len).toBeLessThanOrEqual(halley!.tailLength + 0.1);
     }
   });
 
@@ -466,9 +447,8 @@ describe("comets in renderSolarSystem integration", () => {
     // Halley is far from the Sun currently (large radius), so tail should be
     // shorter than the max tailLength
     const halley = COMETS.find((c) => c.name === "Halley");
-    const { radius } = calculateCometPosition(requireDefined(halley), new Date("2026-03-15"));
-    const perihelion =
-      requireDefined(halley).semiMajorAxis * (1 - requireDefined(halley).eccentricity);
+    const { radius } = calculateCometPosition(halley!, new Date("2026-03-15"));
+    const perihelion = halley!.semiMajorAxis * (1 - halley!.eccentricity);
 
     // If comet is beyond perihelion, tail should be scaled down
     if (radius > perihelion * 1.1) {
@@ -482,7 +462,7 @@ describe("comets in renderSolarSystem integration", () => {
         const x2 = Number(line.getAttribute("x2"));
         const y2 = Number(line.getAttribute("y2"));
         const len = Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
-        if (len < requireDefined(halley).tailLength - 0.1) foundShortTail = true;
+        if (len < halley!.tailLength - 0.1) foundShortTail = true;
       }
       expect(foundShortTail).toBe(true);
     }

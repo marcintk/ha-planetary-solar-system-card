@@ -5,6 +5,7 @@ import { computeSolarElevationDeg, getSkyMode } from "../../src/astronomy/solar-
 import { ViewingLocation } from "../../src/card/viewing-location.js";
 import { renderSolarSystem } from "../../src/renderer/index.js";
 import { CENTER } from "../../src/renderer/svg-utils.js";
+import { requireDefined } from "../../src/require-defined.js";
 import type { LocationData } from "../../src/types.js";
 import {
   MATRIX,
@@ -54,14 +55,17 @@ function drawnHorizon(date: Date, location: LocationData): { sun: boolean; moon:
 
   const num = (el: Element, name: string) => Number(el.getAttribute(name));
   const [horizon, zenith] = dashed;
-  const onLineX = num(horizon!, "x1");
-  const onLineY = num(horizon!, "y1");
-  const skyX = num(zenith!, "x2") - num(zenith!, "x1");
-  const skyY = num(zenith!, "y2") - num(zenith!, "y1");
+  const onLineX = num(requireDefined(horizon), "x1");
+  const onLineY = num(requireDefined(horizon), "y1");
+  const skyX = num(requireDefined(zenith), "x2") - num(requireDefined(zenith), "x1");
+  const skyY = num(requireDefined(zenith), "y2") - num(requireDefined(zenith), "y1");
   const above = (x: number, y: number) => (x - onLineX) * skyX + (y - onLineY) * skyY > 0;
 
   const moon = positions.find((p) => p.name === MOON.name);
-  return { sun: above(CENTER, CENTER), moon: above(moon!.x, moon!.y) };
+  return {
+    sun: above(CENTER, CENTER),
+    moon: above(requireDefined(moon).x, requireDefined(moon).y),
+  };
 }
 
 function skyFrameAt(date: Date, location: LocationData) {
@@ -185,21 +189,24 @@ describe("the visibility cone and the horizon line share one apex", () => {
         date_.setUTCHours(hour);
         const { svg } = renderSolarSystem(date_, "north", location);
 
-        const apex = svg
-          .querySelector("clipPath path")!
-          .getAttribute("d")!
-          .match(/^M (\S+) (\S+)/)!
+        const apex = requireDefined(
+          requireDefined(
+            requireDefined(svg.querySelector("clipPath path")).getAttribute("d")
+          ).match(/^M (\S+) (\S+)/)
+        )
           .slice(1)
           .map(Number);
         const horizon = [...svg.querySelectorAll("line")].find(
           (line) => line.getAttribute("stroke-dasharray") === "4, 4"
         );
-        const num = (name: string) => Number(horizon!.getAttribute(name));
+        const num = (name: string) => Number(requireDefined(horizon).getAttribute(name));
 
         const dx = num("x2") - num("x1");
         const dy = num("y2") - num("y1");
         const offset =
-          Math.abs(dx * (num("y1") - apex[1]!) - dy * (num("x1") - apex[0]!)) / Math.hypot(dx, dy);
+          Math.abs(
+            dx * (num("y1") - requireDefined(apex[1])) - dy * (num("x1") - requireDefined(apex[0]))
+          ) / Math.hypot(dx, dy);
         expect(offset, date_.toISOString()).toBeLessThan(1e-9);
       }
     }
@@ -234,10 +241,10 @@ describe("the needle is square to the horizon", () => {
         (line.getAttribute("style") ?? "").includes("currentColor 70%")
       );
 
-      const hx = num(horizon!, "x2") - num(horizon!, "x1");
-      const hy = num(horizon!, "y2") - num(horizon!, "y1");
-      const nx = num(needle!, "x2") - num(needle!, "x1");
-      const ny = num(needle!, "y2") - num(needle!, "y1");
+      const hx = num(requireDefined(horizon), "x2") - num(requireDefined(horizon), "x1");
+      const hy = num(requireDefined(horizon), "y2") - num(requireDefined(horizon), "y1");
+      const nx = num(requireDefined(needle), "x2") - num(requireDefined(needle), "x1");
+      const ny = num(requireDefined(needle), "y2") - num(requireDefined(needle), "y1");
 
       const cosAngle = (hx * nx + hy * ny) / (Math.hypot(hx, hy) * Math.hypot(nx, ny));
       const offBy = Math.abs(90 - (Math.acos(Math.min(1, Math.max(-1, cosAngle))) * 180) / Math.PI);
@@ -317,13 +324,13 @@ describe("the drawn horizon line runs through the Sun at the moment of sunrise a
         );
         const horizon = dashed[0];
         const anchorR = Math.hypot(
-          Number(dashed[1]!.getAttribute("x1")) - CENTER,
-          Number(dashed[1]!.getAttribute("y1")) - CENTER
+          Number(requireDefined(dashed[1]).getAttribute("x1")) - CENTER,
+          Number(requireDefined(dashed[1]).getAttribute("y1")) - CENTER
         );
-        const x1 = Number(horizon!.getAttribute("x1"));
-        const y1 = Number(horizon!.getAttribute("y1"));
-        const x2 = Number(horizon!.getAttribute("x2"));
-        const y2 = Number(horizon!.getAttribute("y2"));
+        const x1 = Number(requireDefined(horizon).getAttribute("x1"));
+        const y1 = Number(requireDefined(horizon).getAttribute("y1"));
+        const x2 = Number(requireDefined(horizon).getAttribute("x2"));
+        const y2 = Number(requireDefined(horizon).getAttribute("y2"));
         // Perpendicular distance from the Sun (scene centre) to the horizon line, as an angle
         // seen from the observer's anchor.
         const d =

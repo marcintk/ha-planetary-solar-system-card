@@ -1,4 +1,5 @@
 import { PLANETS } from "../astronomy/planet-data.js";
+import { requireDefined } from "../require-defined.js";
 import type { CometVisualEllipse } from "../types.js";
 
 /**
@@ -23,8 +24,8 @@ export const BODY_LABEL_ATTRS: Record<string, string | number> = {
 
 // Log-scale orbit radii so inner planets aren't squished.
 // Maps AU → pixel radius from center, leaving margin for labels.
-const _logMinAU = Math.log(PLANETS[0]!.au);
-const _logMaxAU = Math.log(PLANETS[PLANETS.length - 1]!.au);
+const _logMinAU = Math.log(requireDefined(PLANETS[0]).au);
+const _logMaxAU = Math.log(requireDefined(PLANETS[PLANETS.length - 1]).au);
 
 export function auToRadius(au: number): number {
   const t = (Math.log(au) - _logMinAU) / (_logMaxAU - _logMinAU);

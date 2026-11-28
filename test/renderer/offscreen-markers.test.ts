@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderSolarSystem } from "../../src/renderer/index.js";
 import { MARKER_GROUP_ID, renderOffscreenMarkers } from "../../src/renderer/offscreen-markers.js";
+import { requireDefined } from "../../src/require-defined.js";
 
 // Minimal viewState mock
 function makeViewState(
@@ -10,7 +11,7 @@ function makeViewState(
   size: number | null = null
 ) {
   const sizes: Record<number, number> = { 1: 800, 2: 640, 3: 480, 4: 320 };
-  const s = size ?? sizes[zoomLevel]!;
+  const s = size ?? requireDefined(sizes[zoomLevel]);
   return { centerX, centerY, width: s, height: s, zoomLevel };
 }
 
@@ -63,7 +64,7 @@ describe("renderOffscreenMarkers", () => {
     const group = renderOffscreenMarkers(positions, vs);
     const polygon = group.querySelector("polygon");
     expect(polygon).not.toBeNull();
-    expect(polygon!.getAttribute("fill")).toBe("#ff0000");
+    expect(requireDefined(polygon).getAttribute("fill")).toBe("#ff0000");
   });
 
   it("no marker for a planet inside the viewport", () => {
@@ -89,12 +90,11 @@ describe("renderOffscreenMarkers", () => {
     const group = renderOffscreenMarkers(positions, vs);
     const polygon = group.querySelector("polygon");
     expect(polygon).not.toBeNull();
-    const points = polygon!
-      .getAttribute("points")!
+    const points = requireDefined(requireDefined(polygon).getAttribute("points"))
       .split(" ")
       .map((pt) => pt.split(",").map(Number));
     for (const [x, y] of points) {
-      expect(Math.hypot(x! - 10, y! - 10)).toBeLessThan(10);
+      expect(Math.hypot(requireDefined(x) - 10, requireDefined(y) - 10)).toBeLessThan(10);
     }
   });
 
@@ -124,7 +124,7 @@ describe("renderOffscreenMarkers", () => {
     const group = renderOffscreenMarkers(positions, vs);
     const label = group.querySelector("text");
     expect(label).not.toBeNull();
-    expect(label!.getAttribute("text-anchor")).toBe("end");
+    expect(requireDefined(label).getAttribute("text-anchor")).toBe("end");
   });
 });
 
@@ -133,13 +133,18 @@ describe("renderOffscreenMarkers with a non-square card", () => {
   // inside a non-square element. The visible region in viewBox units is therefore
   // wider (or taller) than viewState.width, and markers belong on ITS edges.
   function markerPoint(polygon: SVGPolygonElement | null) {
-    const [tip, b1, b2] = polygon!
-      .getAttribute("points")!
+    const [tip, b1, b2] = requireDefined(requireDefined(polygon).getAttribute("points"))
       .split(" ")
       .map((pt) => pt.split(",").map(Number));
     return {
-      x: (tip![0]! + (b1![0]! + b2![0]!) / 2) / 2,
-      y: (tip![1]! + (b1![1]! + b2![1]!) / 2) / 2,
+      x:
+        (requireDefined(requireDefined(tip)[0]) +
+          (requireDefined(requireDefined(b1)[0]) + requireDefined(requireDefined(b2)[0])) / 2) /
+        2,
+      y:
+        (requireDefined(requireDefined(tip)[1]) +
+          (requireDefined(requireDefined(b1)[1]) + requireDefined(requireDefined(b2)[1])) / 2) /
+        2,
     };
   }
 
@@ -205,9 +210,9 @@ describe("renderSolarSystem().updateMarkers", () => {
   it("reflects a narrower viewport with more offscreen markers on the next call", () => {
     const { svg, updateMarkers } = renderSolarSystem(new Date("2025-06-15"));
     updateMarkers(makeViewState(1));
-    const wideCount = svg.getElementById(MARKER_GROUP_ID)!.children.length;
+    const wideCount = requireDefined(svg.getElementById(MARKER_GROUP_ID)).children.length;
     updateMarkers(makeViewState(4));
-    const narrowCount = svg.getElementById(MARKER_GROUP_ID)!.children.length;
+    const narrowCount = requireDefined(svg.getElementById(MARKER_GROUP_ID)).children.length;
     expect(narrowCount).toBeGreaterThan(wideCount);
   });
 });

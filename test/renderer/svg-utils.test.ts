@@ -14,6 +14,7 @@ import {
   terminatorShadowPath,
   VIEW_SIZE,
 } from "../../src/renderer/svg-utils.js";
+import { requireDefined } from "../../src/require-defined.js";
 
 describe("constants", () => {
   it("VIEW_SIZE is 800", () => expect(VIEW_SIZE).toBe(800));
@@ -69,11 +70,11 @@ describe("auToRadius", () => {
   const outerPlanet = PLANETS[PLANETS.length - 1]; // Neptune (largest AU)
 
   it("maps the innermost planet to MIN_RADIUS", () => {
-    expect(auToRadius(innerPlanet!.au)).toBeCloseTo(MIN_RADIUS, 5);
+    expect(auToRadius(requireDefined(innerPlanet).au)).toBeCloseTo(MIN_RADIUS, 5);
   });
 
   it("maps the outermost planet to MAX_RADIUS", () => {
-    expect(auToRadius(outerPlanet!.au)).toBeCloseTo(MAX_RADIUS, 5);
+    expect(auToRadius(requireDefined(outerPlanet).au)).toBeCloseTo(MAX_RADIUS, 5);
   });
 
   it("maps Earth (1 AU) between MIN_RADIUS and MAX_RADIUS", () => {
@@ -84,7 +85,9 @@ describe("auToRadius", () => {
 
   it("returns strictly increasing values for increasing AU distances", () => {
     for (let i = 1; i < PLANETS.length; i++) {
-      expect(auToRadius(PLANETS[i]!.au)).toBeGreaterThan(auToRadius(PLANETS[i - 1]!.au));
+      expect(auToRadius(requireDefined(PLANETS[i]).au)).toBeGreaterThan(
+        auToRadius(requireDefined(PLANETS[i - 1]).au)
+      );
     }
   });
 
@@ -185,12 +188,12 @@ describe("terminatorShadowPath", () => {
     expect(arcs.length).toBe(2);
 
     // The two "poles": the M start point, and the endpoint of the first arc.
-    const startNums = nums(cmds[0]!);
-    const start = { x: startNums[0]!, y: startNums[1]! };
-    const arc0Nums = nums(arcs[0]!);
+    const startNums = nums(requireDefined(cmds[0]));
+    const start = { x: requireDefined(startNums[0]), y: requireDefined(startNums[1]) };
+    const arc0Nums = nums(requireDefined(arcs[0]));
     const pole2 = {
-      x: arc0Nums[arc0Nums.length - 2]!,
-      y: arc0Nums[arc0Nums.length - 1]!,
+      x: requireDefined(arc0Nums[arc0Nums.length - 2]),
+      y: requireDefined(arc0Nums[arc0Nums.length - 1]),
     };
 
     // Independent geometry: poles are the phi +/- 90 degree points on the disc.
@@ -211,7 +214,10 @@ describe("terminatorShadowPath", () => {
     expect(matched).toBe(true);
 
     // The pole chord is perpendicular to the body->light direction.
-    const chord = { x: pole2.x! - start.x!, y: pole2.y! - start.y! };
+    const chord = {
+      x: requireDefined(pole2.x) - requireDefined(start.x),
+      y: requireDefined(pole2.y) - requireDefined(start.y),
+    };
     const toLight = { x: light.x - x, y: light.y - y };
     expect(chord.x * toLight.x + chord.y * toLight.y).toBeCloseTo(0, 6);
 
@@ -223,7 +229,7 @@ describe("terminatorShadowPath", () => {
     expect(arc0Nums[4]).toBe(1); // sweep-flag
 
     // Second arc (the terminator): x-radius bow*r, y-radius r.
-    const arc1Nums = nums(arcs[1]!);
+    const arc1Nums = nums(requireDefined(arcs[1]));
     expect(arc1Nums[0]).toBeCloseTo(bow * r, 6);
     expect(arc1Nums[1]).toBeCloseTo(r, 6);
 
@@ -235,8 +241,8 @@ describe("terminatorShadowPath", () => {
     // sweep=0 at center + r*(-dy, dx)).
     const sweep = arc1Nums[4];
     const len = dist(start, pole2);
-    const dx = (start.x! - pole2.x!) / len;
-    const dy = (start.y! - pole2.y!) / len;
+    const dx = (requireDefined(start.x) - requireDefined(pole2.x)) / len;
+    const dy = (requireDefined(start.y) - requireDefined(pole2.y)) / len;
     const [nx, ny] = sweep === 1 ? [dy, -dx] : [-dy, dx];
     const termMid = { x: x + bow * r * nx, y: y + bow * r * ny };
 

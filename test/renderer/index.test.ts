@@ -16,6 +16,7 @@ import {
 } from "../../src/renderer/observer.js";
 import { computePlanetVisualEllipse, packOrbitRadii } from "../../src/renderer/orbit-packing.js";
 import { auToRadius, radiusFromAU, CENTER as SVG_CENTER } from "../../src/renderer/svg-utils.js";
+import { requireDefined } from "../../src/require-defined.js";
 
 function renderInto(container: HTMLDivElement, date: Date) {
   const { svg } = renderSolarSystem(date);
@@ -33,13 +34,13 @@ const tintRef = (hex: string) => `url(#tint-${hex.replace(/[^a-z0-9]/gi, "")})`;
 // A body's rendered element by colour, whichever form.
 function bodyCircle(svg: SVGSVGElement | null, hex: string, extra = "") {
   return (
-    svg!.querySelector(`circle[fill="${hex}"]${extra}`) ||
-    svg!.querySelector(`use[filter="${tintRef(hex)}"]${extra}`)
+    requireDefined(svg).querySelector(`circle[fill="${hex}"]${extra}`) ||
+    requireDefined(svg).querySelector(`use[filter="${tintRef(hex)}"]${extra}`)
   );
 }
 // Count of bodies drawn with a display:3d sprite.
 const sphere3dCount = (svg: SVGSVGElement | null) =>
-  Array.from(svg!.querySelectorAll("use")).filter((im) =>
+  Array.from(requireDefined(svg).querySelectorAll("use")).filter((im) =>
     (im.getAttribute("filter") || "").startsWith("url(#tint-")
   ).length;
 
@@ -55,34 +56,33 @@ function bodyPos(svg: SVGSVGElement | null, hex: string) {
     }
     return { cx: Number(circle.getAttribute("cx")), cy: Number(circle.getAttribute("cy")) };
   }
-  const path = svg!.querySelector(`path[fill="${hex}"]`);
-  const nums = path!
-    .getAttribute("d")!
-    .match(/-?\d+(\.\d+)?/g)!
-    .map(Number);
+  const path = requireDefined(svg).querySelector(`path[fill="${hex}"]`);
+  const nums = requireDefined(
+    requireDefined(requireDefined(path).getAttribute("d")).match(/-?\d+(\.\d+)?/g)
+  ).map(Number);
   // nums = [x1, y1, r, r, 0, 0, sweep, x2, y2]
-  return { cx: (nums[0]! + nums[7]!) / 2, cy: (nums[1]! + nums[8]!) / 2 };
+  return {
+    cx: (requireDefined(nums[0]) + requireDefined(nums[7])) / 2,
+    cy: (requireDefined(nums[1]) + requireDefined(nums[8])) / 2,
+  };
 }
 
 // Returns the normalised dot product of the two edge vectors of a cone clip path.
 // dot = cos(2 * halfAngle): value of -1 means 180° span; > -1 means wider.
 function coneEdgeDot(svg: SVGSVGElement | null, clipId: string) {
-  const path = svg!.querySelector(`clipPath#${clipId} path`);
+  const path = requireDefined(svg).querySelector(`clipPath#${clipId} path`);
   if (!path) return null;
-  const nums = path
-    .getAttribute("d")!
-    .match(/[-\d.]+/g)!
-    .map(Number);
+  const nums = requireDefined(requireDefined(path.getAttribute("d")).match(/[-\d.]+/g)).map(Number);
   const anchorX = nums[0],
     anchorY = nums[1];
   const leftX = nums[2],
     leftY = nums[3];
   const rightX = nums[9],
     rightY = nums[10];
-  const lDX = leftX! - anchorX!,
-    lDY = leftY! - anchorY!;
-  const rDX = rightX! - anchorX!,
-    rDY = rightY! - anchorY!;
+  const lDX = requireDefined(leftX) - requireDefined(anchorX),
+    lDY = requireDefined(leftY) - requireDefined(anchorY);
+  const rDX = requireDefined(rightX) - requireDefined(anchorX),
+    rDY = requireDefined(rightY) - requireDefined(anchorY);
   const lLen = Math.sqrt(lDX * lDX + lDY * lDY);
   const rLen = Math.sqrt(rDX * rDX + rDY * rDY);
   return (lDX * rDX + lDY * rDY) / (lLen * rLen);
@@ -95,7 +95,7 @@ describe("renderSolarSystem", () => {
 
     const svg = container.querySelector("svg");
     expect(svg).not.toBeNull();
-    expect(svg!.getAttribute("viewBox")).toBe("0 0 800 800");
+    expect(requireDefined(svg).getAttribute("viewBox")).toBe("0 0 800 800");
   });
 
   it("renders 8 orbit ellipses", () => {
@@ -104,7 +104,9 @@ describe("renderSolarSystem", () => {
 
     const svg = container.querySelector("svg");
     // Orbits are dashed ellipses with stroke and no fill
-    const orbitEllipses = svg!.querySelectorAll('ellipse[fill="none"][stroke-dasharray="5, 5"]');
+    const orbitEllipses = requireDefined(svg).querySelectorAll(
+      'ellipse[fill="none"][stroke-dasharray="5, 5"]'
+    );
     expect(orbitEllipses.length).toBe(8);
   });
 
@@ -123,16 +125,18 @@ describe("renderSolarSystem", () => {
     renderInto(container, new Date("2026-02-14"));
 
     const svg = container.querySelector("svg");
-    const halo = svg!.querySelector('circle[fill="url(#sun-halo)"]');
+    const halo = requireDefined(svg).querySelector('circle[fill="url(#sun-halo)"]');
     const sun = bodyCircle(svg, "#ffd700");
     expect(halo).not.toBeNull();
     expect(sun).not.toBeNull();
 
     // Exactly one halo in the whole scene
-    expect(svg!.querySelectorAll('circle[fill="url(#sun-halo)"]').length).toBe(1);
+    expect(requireDefined(svg).querySelectorAll('circle[fill="url(#sun-halo)"]').length).toBe(1);
 
     // Halo paints behind the Sun disc: it appears earlier in document order
-    const following = halo!.compareDocumentPosition(sun!) & Node.DOCUMENT_POSITION_FOLLOWING;
+    const following =
+      requireDefined(halo).compareDocumentPosition(requireDefined(sun)) &
+      Node.DOCUMENT_POSITION_FOLLOWING;
     expect(following).toBeTruthy();
   });
 
@@ -143,7 +147,9 @@ describe("renderSolarSystem", () => {
 
     // One tint filter def per distinct body colour (deduped).
     const defIds = new Set(
-      Array.from(svg!.querySelectorAll('defs filter[id^="tint-"]')).map((g) => g.getAttribute("id"))
+      Array.from(requireDefined(svg).querySelectorAll('defs filter[id^="tint-"]')).map((g) =>
+        g.getAttribute("id")
+      )
     );
     expect(defIds.size).toBeGreaterThanOrEqual(8);
 
@@ -215,7 +221,9 @@ describe("renderSolarSystem", () => {
     renderInto(container, new Date("2026-02-14"));
 
     const svg = container.querySelector("svg");
-    const texts = Array.from(svg!.querySelectorAll("text")).map((t) => t.textContent);
+    const texts = Array.from(requireDefined(svg).querySelectorAll("text")).map(
+      (t) => t.textContent
+    );
     expect(texts).toContain("Earth");
     expect(texts).toContain("Mars");
     expect(texts).toContain("Neptune");
@@ -227,7 +235,7 @@ describe("renderSolarSystem", () => {
     renderInto(container, new Date("2026-02-14"));
 
     const svg = container.querySelector("svg");
-    const auLabels = Array.from(svg!.querySelectorAll("text")).filter((t) =>
+    const auLabels = Array.from(requireDefined(svg).querySelectorAll("text")).filter((t) =>
       t.textContent.endsWith(" AU")
     );
 
@@ -247,8 +255,8 @@ describe("renderSolarSystem", () => {
     // Sun's focus, always inside the ellipse, so it always crosses the
     // vertical axis both above and below center).
     for (let i = 0; i < auLabels.length; i += 2) {
-      const topY = Number(auLabels[i]!.getAttribute("y"));
-      const bottomY = Number(auLabels[i + 1]!.getAttribute("y"));
+      const topY = Number(requireDefined(auLabels[i]).getAttribute("y"));
+      const bottomY = Number(requireDefined(auLabels[i + 1]).getAttribute("y"));
       expect(topY).toBeLessThan(400);
       expect(bottomY).toBeGreaterThan(400);
     }
@@ -265,18 +273,18 @@ describe("renderSolarSystem", () => {
     renderInto(container, new Date("2026-02-14T12:00:00"));
 
     const svg = container.querySelector("svg");
-    const clip = svg!.querySelector("clipPath#sky-clip");
+    const clip = requireDefined(svg).querySelector("clipPath#sky-clip");
     expect(clip).not.toBeNull();
-    expect(svg!.querySelector("clipPath#sky-clip-outer")).toBeNull();
-    expect(svg!.querySelector("clipPath#sky-clip-inner")).toBeNull();
+    expect(requireDefined(svg).querySelector("clipPath#sky-clip-outer")).toBeNull();
+    expect(requireDefined(svg).querySelector("clipPath#sky-clip-inner")).toBeNull();
 
     // Clip path contains a wedge
-    const path = clip!.querySelector("path");
+    const path = requireDefined(clip).querySelector("path");
     expect(path).not.toBeNull();
-    expect(path!.getAttribute("d")).toMatch(/^M .+ L .+ A .+ Z$/);
+    expect(requireDefined(path).getAttribute("d")).toMatch(/^M .+ L .+ A .+ Z$/);
 
     // 90° half-angle → large-arc-flag=1
-    expect(path!.getAttribute("d")).toMatch(/A \d+ \d+ 0 1 1/);
+    expect(requireDefined(path).getAttribute("d")).toMatch(/A \d+ \d+ 0 1 1/);
   });
 
   it("cone uses day colour when Sun is above horizon", () => {
@@ -285,9 +293,9 @@ describe("renderSolarSystem", () => {
     renderInto(container, new Date("2026-02-14T12:00:00"));
 
     const svg = container.querySelector("svg");
-    const cone = svg!.querySelector('circle[clip-path="url(#sky-clip)"]');
+    const cone = requireDefined(svg).querySelector('circle[clip-path="url(#sky-clip)"]');
     expect(cone).not.toBeNull();
-    expect(cone!.getAttribute("fill")).toBe(CONE_DAY);
+    expect(requireDefined(cone).getAttribute("fill")).toBe(CONE_DAY);
   });
 
   it("cone uses astronomical colour when Sun is deep in twilight (5 AM, ≈ −15°)", () => {
@@ -296,9 +304,9 @@ describe("renderSolarSystem", () => {
     renderInto(container, new Date("2026-02-14T05:00:00"));
 
     const svg = container.querySelector("svg");
-    const cone = svg!.querySelector('circle[clip-path="url(#sky-clip)"]');
+    const cone = requireDefined(svg).querySelector('circle[clip-path="url(#sky-clip)"]');
     expect(cone).not.toBeNull();
-    expect(cone!.getAttribute("fill")).toBe(CONE_ASTRONOMICAL);
+    expect(requireDefined(cone).getAttribute("fill")).toBe(CONE_ASTRONOMICAL);
   });
 
   it("cone rendered during full night", () => {
@@ -307,8 +315,8 @@ describe("renderSolarSystem", () => {
     renderInto(container, new Date("2026-02-14T00:00:00"));
 
     const svg = container.querySelector("svg");
-    const cone = svg!.querySelector('circle[clip-path="url(#sky-clip)"]');
-    expect(cone!.getAttribute("fill")).toBe(CONE_NIGHT);
+    const cone = requireDefined(svg).querySelector('circle[clip-path="url(#sky-clip)"]');
+    expect(requireDefined(cone).getAttribute("fill")).toBe(CONE_NIGHT);
   });
 
   it("twilight cone half-angle expands beyond 90° as Sun descends below horizon", () => {
@@ -328,11 +336,10 @@ describe("renderSolarSystem", () => {
     renderInto(container, new Date("2026-02-14T12:00:00"));
 
     const svg = container.querySelector("svg");
-    const path = svg!.querySelector("clipPath#sky-clip path");
-    const nums = path!
-      .getAttribute("d")!
-      .match(/[-\d.]+/g)!
-      .map(Number);
+    const path = requireDefined(svg).querySelector("clipPath#sky-clip path");
+    const nums = requireDefined(
+      requireDefined(requireDefined(path).getAttribute("d")).match(/[-\d.]+/g)
+    ).map(Number);
     const anchorX = nums[0],
       anchorY = nums[1];
     const leftX = nums[2],
@@ -340,10 +347,10 @@ describe("renderSolarSystem", () => {
     const rightX = nums[9],
       rightY = nums[10];
 
-    const leftDX = leftX! - anchorX!,
-      leftDY = leftY! - anchorY!;
-    const rightDX = rightX! - anchorX!,
-      rightDY = rightY! - anchorY!;
+    const leftDX = requireDefined(leftX) - requireDefined(anchorX),
+      leftDY = requireDefined(leftY) - requireDefined(anchorY);
+    const rightDX = requireDefined(rightX) - requireDefined(anchorX),
+      rightDY = requireDefined(rightY) - requireDefined(anchorY);
     const leftLen = Math.sqrt(leftDX * leftDX + leftDY * leftDY);
     const rightLen = Math.sqrt(rightDX * rightDX + rightDY * rightDY);
     const dot = (leftDX * rightDX + leftDY * rightDY) / (leftLen * rightLen);
@@ -356,9 +363,9 @@ describe("renderSolarSystem", () => {
     renderInto(container, new Date("2026-02-14T06:00:00"));
 
     const svg = container.querySelector("svg");
-    const cone = svg!.querySelector('circle[clip-path="url(#sky-clip)"]');
+    const cone = requireDefined(svg).querySelector('circle[clip-path="url(#sky-clip)"]');
     expect(cone).not.toBeNull();
-    expect(cone!.getAttribute("fill")).toBe(CONE_DAY);
+    expect(requireDefined(cone).getAttribute("fill")).toBe(CONE_DAY);
   });
 
   it("cone uses astronomical colour near the -18° twilight/night boundary", () => {
@@ -367,9 +374,9 @@ describe("renderSolarSystem", () => {
     renderInto(container, new Date("2026-02-14T04:49:00"));
 
     const svg = container.querySelector("svg");
-    const cone = svg!.querySelector('circle[clip-path="url(#sky-clip)"]');
+    const cone = requireDefined(svg).querySelector('circle[clip-path="url(#sky-clip)"]');
     expect(cone).not.toBeNull();
-    expect(cone!.getAttribute("fill")).toBe(CONE_ASTRONOMICAL);
+    expect(requireDefined(cone).getAttribute("fill")).toBe(CONE_ASTRONOMICAL);
   });
 
   it("civil cone fill — warm colour during civil twilight (0° to -6°)", () => {
@@ -378,9 +385,9 @@ describe("renderSolarSystem", () => {
     renderInto(container, new Date("2026-02-14T05:45:00"));
 
     const svg = container.querySelector("svg");
-    const cone = svg!.querySelector('circle[clip-path="url(#sky-clip)"]');
+    const cone = requireDefined(svg).querySelector('circle[clip-path="url(#sky-clip)"]');
     expect(cone).not.toBeNull();
-    expect(cone!.getAttribute("fill")).toBe(CONE_CIVIL);
+    expect(requireDefined(cone).getAttribute("fill")).toBe(CONE_CIVIL);
     // Cone wider than 180° (half-angle > 90°) but less than 96°
     const dot = coneEdgeDot(svg, "sky-clip");
     expect(dot).toBeGreaterThan(-1);
@@ -393,9 +400,9 @@ describe("renderSolarSystem", () => {
     renderInto(container, new Date("2026-02-14T05:24:00"));
 
     const svg = container.querySelector("svg");
-    const cone = svg!.querySelector('circle[clip-path="url(#sky-clip)"]');
+    const cone = requireDefined(svg).querySelector('circle[clip-path="url(#sky-clip)"]');
     expect(cone).not.toBeNull();
-    expect(cone!.getAttribute("fill")).toBe(CONE_NAUTICAL);
+    expect(requireDefined(cone).getAttribute("fill")).toBe(CONE_NAUTICAL);
     // Half-angle ≈ 99° → dot ≈ cos(198°) ≈ -0.951
     const dot = coneEdgeDot(svg, "sky-clip");
     expect(dot).toBeCloseTo(Math.cos((198 * Math.PI) / 180), 1);
@@ -407,9 +414,9 @@ describe("renderSolarSystem", () => {
     renderInto(container, new Date("2026-02-14T05:00:00"));
 
     const svg = container.querySelector("svg");
-    const cone = svg!.querySelector('circle[clip-path="url(#sky-clip)"]');
+    const cone = requireDefined(svg).querySelector('circle[clip-path="url(#sky-clip)"]');
     expect(cone).not.toBeNull();
-    expect(cone!.getAttribute("fill")).toBe(CONE_ASTRONOMICAL);
+    expect(requireDefined(cone).getAttribute("fill")).toBe(CONE_ASTRONOMICAL);
     // Half-angle ≈ 105° → dot ≈ cos(210°) ≈ -0.866
     const dot = coneEdgeDot(svg, "sky-clip");
     expect(dot).toBeCloseTo(Math.cos((210 * Math.PI) / 180), 1);
@@ -433,7 +440,7 @@ describe("renderSolarSystem", () => {
     for (const [date, expectedFill] of cases) {
       const { svg } = renderSolarSystem(date, "north", null, overrides);
       const cone = svg.querySelector('circle[clip-path="url(#sky-clip)"]');
-      expect(cone!.getAttribute("fill")).toBe(expectedFill);
+      expect(requireDefined(cone).getAttribute("fill")).toBe(expectedFill);
     }
   });
 
@@ -443,7 +450,7 @@ describe("renderSolarSystem", () => {
     renderInto(container, new Date("2026-02-14T05:00:00"));
 
     const svg = container.querySelector("svg");
-    const fills = Array.from(svg!.querySelectorAll("circle[clip-path]")).map((c) =>
+    const fills = Array.from(requireDefined(svg).querySelectorAll("circle[clip-path]")).map((c) =>
       c.getAttribute("fill")
     );
     expect(fills).toContain(CONE_ASTRONOMICAL);
@@ -458,7 +465,7 @@ describe("renderSolarSystem", () => {
     renderInto(container, new Date("2026-02-14T12:00:00"));
 
     const svg = container.querySelector("svg");
-    const fills = Array.from(svg!.querySelectorAll("circle[clip-path]")).map((c) =>
+    const fills = Array.from(requireDefined(svg).querySelectorAll("circle[clip-path]")).map((c) =>
       c.getAttribute("fill")
     );
     expect(fills).not.toContain(CONE_CIVIL);
@@ -472,7 +479,7 @@ describe("renderSolarSystem", () => {
     renderInto(container, new Date("2026-02-14T00:00:00"));
 
     const svg = container.querySelector("svg");
-    const fills = Array.from(svg!.querySelectorAll("circle[clip-path]")).map((c) =>
+    const fills = Array.from(requireDefined(svg).querySelectorAll("circle[clip-path]")).map((c) =>
       c.getAttribute("fill")
     );
     expect(fills).not.toContain(CONE_CIVIL);
@@ -491,9 +498,9 @@ describe("renderSolarSystem", () => {
       const container = document.createElement("div");
       renderInto(container, date);
       const svg = container.querySelector("svg");
-      const horizonLine = svg!.querySelector('line[stroke-dasharray="4, 4"]');
+      const horizonLine = requireDefined(svg).querySelector('line[stroke-dasharray="4, 4"]');
       expect(horizonLine).not.toBeNull();
-      expect(horizonLine!.getAttribute("style")).toBe(
+      expect(requireDefined(horizonLine).getAttribute("style")).toBe(
         "stroke: color-mix(in srgb, currentColor 30%, transparent)"
       );
     }
@@ -505,8 +512,8 @@ describe("renderSolarSystem", () => {
     renderInto(container, date);
 
     const svg = container.querySelector("svg");
-    const path = svg!.querySelector("clipPath#sky-clip path");
-    const d = path!.getAttribute("d");
+    const path = requireDefined(svg).querySelector("clipPath#sky-clip path");
+    const d = requireDefined(path).getAttribute("d");
     expect(d).toBeTruthy();
 
     // Path should define a wedge: M (apex) L (left edge) A (arc to right edge) Z
@@ -521,7 +528,9 @@ describe("renderSolarSystem", () => {
 
     const path1 = c1.querySelector("clipPath#sky-clip path");
     const path2 = c2.querySelector("clipPath#sky-clip path");
-    expect(path1!.getAttribute("d")).not.toBe(path2!.getAttribute("d"));
+    expect(requireDefined(path1).getAttribute("d")).not.toBe(
+      requireDefined(path2).getAttribute("d")
+    );
   });
 
   it("day overlay covers observer's visible sky based on local time", () => {
@@ -532,13 +541,13 @@ describe("renderSolarSystem", () => {
     const date = new Date("2026-02-14T12:00:00");
     renderInto(container, date);
 
-    const earthAngle = calculatePlanetPosition(earth!, date);
+    const earthAngle = calculatePlanetPosition(requireDefined(earth), date);
     const observerAngle = calculateObserverAngle(earthAngle, date);
     const path = container.querySelector("clipPath#sky-clip path");
-    const d = path!.getAttribute("d");
+    const d = requireDefined(path).getAttribute("d");
 
     // Parse the wedge path: M anchorX anchorY L leftX leftY A D D 0 large-arc sweep rightX rightY Z
-    const nums = d!.match(/[-\d.]+/g)!.map(Number);
+    const nums = requireDefined(requireDefined(d).match(/[-\d.]+/g)).map(Number);
     const anchorX = nums[0];
     const anchorY = nums[1];
     const leftX = nums[2];
@@ -554,8 +563,14 @@ describe("renderSolarSystem", () => {
     // 90 degrees from observerAngle (eclipticViewDirection flips Y, see
     // renderVisibilityCone in observer.ts).
     const normalizeAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-    const leftAngle = Math.atan2(-(leftY! - anchorY!), leftX! - anchorX!);
-    const rightAngle = Math.atan2(-(rightY! - anchorY!), rightX! - anchorX!);
+    const leftAngle = Math.atan2(
+      -(requireDefined(leftY) - requireDefined(anchorY)),
+      requireDefined(leftX) - requireDefined(anchorX)
+    );
+    const rightAngle = Math.atan2(
+      -(requireDefined(rightY) - requireDefined(anchorY)),
+      requireDefined(rightX) - requireDefined(anchorX)
+    );
     expect(normalizeAngle(leftAngle - observerAngle)).toBeCloseTo(Math.PI / 2, 5);
     expect(normalizeAngle(rightAngle - observerAngle)).toBeCloseTo(-Math.PI / 2, 5);
   });
@@ -566,16 +581,18 @@ describe("renderSolarSystem", () => {
 
     const svg = container.querySelector("svg");
     // Saturn's rings are two stroke-only circles with Saturn's ring color (no dasharray)
-    const ringCircles = svg!.querySelectorAll('circle[stroke="#e2c58c"][opacity="0.8"]');
+    const ringCircles = requireDefined(svg).querySelectorAll(
+      'circle[stroke="#e2c58c"][opacity="0.8"]'
+    );
     expect(ringCircles.length).toBe(2);
 
     const outerRing = ringCircles[0];
-    expect(outerRing!.getAttribute("stroke-width")).toBe("2");
-    expect(outerRing!.getAttribute("r")).toBe("23");
+    expect(requireDefined(outerRing).getAttribute("stroke-width")).toBe("2");
+    expect(requireDefined(outerRing).getAttribute("r")).toBe("23");
 
     const innerRing = ringCircles[1];
-    expect(innerRing!.getAttribute("stroke-width")).toBe("6");
-    expect(innerRing!.getAttribute("r")).toBe("18");
+    expect(requireDefined(innerRing).getAttribute("stroke-width")).toBe("6");
+    expect(requireDefined(innerRing).getAttribute("r")).toBe("18");
 
     // Inter-ring gap (outer inner edge - inner outer edge) should be minimal
     const outerInnerEdge = 19 - 2 / 2; // 18px
@@ -590,9 +607,11 @@ describe("renderSolarSystem", () => {
     expect(planetToRingGap).toBeGreaterThanOrEqual(interRingGap * 2);
 
     // Ellipses belong to planet/comet orbits only (no Saturn ring ellipses)
-    const planetOrbitEllipses = svg!.querySelectorAll('ellipse[stroke-dasharray="5, 5"]');
-    const cometEllipses = svg!.querySelectorAll('ellipse[stroke-dasharray="4, 8"]');
-    expect(svg!.querySelectorAll("ellipse").length).toBe(
+    const planetOrbitEllipses = requireDefined(svg).querySelectorAll(
+      'ellipse[stroke-dasharray="5, 5"]'
+    );
+    const cometEllipses = requireDefined(svg).querySelectorAll('ellipse[stroke-dasharray="4, 8"]');
+    expect(requireDefined(svg).querySelectorAll("ellipse").length).toBe(
       planetOrbitEllipses.length + cometEllipses.length
     );
 
@@ -600,20 +619,24 @@ describe("renderSolarSystem", () => {
     // 26px box is that diameter.
     const saturnBody = bodyCircle(svg, "#e2c58c");
     expect(saturnBody).not.toBeNull();
-    expect(saturnBody!.getAttribute("width")).toBe("26");
+    expect(requireDefined(saturnBody).getAttribute("width")).toBe("26");
 
     // Slice 2 (#199): Saturn's body-shadow is a band clipped to a rotated rect that
     // reaches from the body centre out to the ring edge — a <clipPath id="saturn-shadow">
     // holding one <rect>, plus a translucent clipped overlay circle at the ring radius.
-    const shadowClip = svg!.querySelector("clipPath#saturn-shadow");
+    const shadowClip = requireDefined(svg).querySelector("clipPath#saturn-shadow");
     expect(shadowClip).not.toBeNull();
-    expect(shadowClip!.querySelectorAll("rect").length).toBe(1);
+    expect(requireDefined(shadowClip).querySelectorAll("rect").length).toBe(1);
 
-    const shadowOverlay = svg!.querySelector('circle[clip-path="url(#saturn-shadow)"]');
+    const shadowOverlay = requireDefined(svg).querySelector(
+      'circle[clip-path="url(#saturn-shadow)"]'
+    );
     expect(shadowOverlay).not.toBeNull();
-    expect(shadowOverlay!.getAttribute("r")).toBe("24");
-    expect(shadowOverlay!.getAttribute("fill")).toBe("color-mix(in srgb, #e2c58c 28%, black)");
-    const shadowOpacity = Number(shadowOverlay!.getAttribute("fill-opacity"));
+    expect(requireDefined(shadowOverlay).getAttribute("r")).toBe("24");
+    expect(requireDefined(shadowOverlay).getAttribute("fill")).toBe(
+      "color-mix(in srgb, #e2c58c 28%, black)"
+    );
+    const shadowOpacity = Number(requireDefined(shadowOverlay).getAttribute("fill-opacity"));
     expect(shadowOpacity).toBeGreaterThan(0);
     expect(shadowOpacity).toBeLessThan(1);
   });
@@ -623,10 +646,10 @@ describe("renderSolarSystem", () => {
     renderInto(container, new Date("2026-02-14"));
 
     const svg = container.querySelector("svg");
-    const allElements = Array.from(svg!.children);
+    const allElements = Array.from(requireDefined(svg).children);
 
     // Find Saturn's ring circles by ring color
-    const rings = svg!.querySelectorAll('circle[stroke="#e2c58c"][opacity="0.8"]');
+    const rings = requireDefined(svg).querySelectorAll('circle[stroke="#e2c58c"][opacity="0.8"]');
     expect(rings.length).toBe(2);
 
     // Find Saturn's label text
@@ -636,9 +659,9 @@ describe("renderSolarSystem", () => {
     expect(saturnLabel).not.toBeNull();
 
     // Label must come after both rings in DOM order
-    const outerRingIdx = allElements.indexOf(rings[0]!);
-    const innerRingIdx = allElements.indexOf(rings[1]!);
-    const labelIdx = allElements.indexOf(saturnLabel!);
+    const outerRingIdx = allElements.indexOf(requireDefined(rings[0]));
+    const innerRingIdx = allElements.indexOf(requireDefined(rings[1]));
+    const labelIdx = allElements.indexOf(requireDefined(saturnLabel));
     expect(labelIdx).toBeGreaterThan(outerRingIdx);
     expect(labelIdx).toBeGreaterThan(innerRingIdx);
 
@@ -646,11 +669,13 @@ describe("renderSolarSystem", () => {
     // and its label — after the plain body circle and both ring circles, before the text.
     const saturnBody = bodyCircle(svg, "#e2c58c");
     expect(saturnBody).not.toBeNull();
-    const shadowOverlay = svg!.querySelector('circle[clip-path="url(#saturn-shadow)"]');
+    const shadowOverlay = requireDefined(svg).querySelector(
+      'circle[clip-path="url(#saturn-shadow)"]'
+    );
     expect(shadowOverlay).not.toBeNull();
 
-    const bodyIdx = allElements.indexOf(saturnBody!);
-    const overlayIdx = allElements.indexOf(shadowOverlay!);
+    const bodyIdx = allElements.indexOf(requireDefined(saturnBody));
+    const overlayIdx = allElements.indexOf(requireDefined(shadowOverlay));
     expect(overlayIdx).toBeGreaterThan(bodyIdx);
     expect(overlayIdx).toBeGreaterThan(outerRingIdx);
     expect(overlayIdx).toBeGreaterThan(innerRingIdx);
@@ -664,7 +689,7 @@ describe("renderSolarSystem", () => {
     const svg = container.querySelector("svg");
     const { cx, cy } = bodyPos(svg, "#e2c58c");
 
-    const rings = svg!.querySelectorAll('circle[stroke="#e2c58c"][opacity="0.8"]');
+    const rings = requireDefined(svg).querySelectorAll('circle[stroke="#e2c58c"][opacity="0.8"]');
     expect(rings.length).toBe(2);
 
     for (const ring of rings) {
@@ -673,10 +698,12 @@ describe("renderSolarSystem", () => {
     }
 
     // Slice 2 (#199): the shadow overlay circle is centered on Saturn's body too.
-    const shadowOverlay = svg!.querySelector('circle[clip-path="url(#saturn-shadow)"]');
+    const shadowOverlay = requireDefined(svg).querySelector(
+      'circle[clip-path="url(#saturn-shadow)"]'
+    );
     expect(shadowOverlay).not.toBeNull();
-    expect(Number(shadowOverlay!.getAttribute("cx"))).toBeCloseTo(cx, 6);
-    expect(Number(shadowOverlay!.getAttribute("cy"))).toBeCloseTo(cy, 6);
+    expect(Number(requireDefined(shadowOverlay).getAttribute("cx"))).toBeCloseTo(cx, 6);
+    expect(Number(requireDefined(shadowOverlay).getAttribute("cy"))).toBeCloseTo(cy, 6);
   });
 
   it("no other planets have ring elements", () => {
@@ -685,19 +712,25 @@ describe("renderSolarSystem", () => {
 
     const svg = container.querySelector("svg");
     // Only Saturn should have ring-colored circles
-    const ringCircles = svg!.querySelectorAll('circle[stroke="#e2c58c"][opacity="0.8"]');
+    const ringCircles = requireDefined(svg).querySelectorAll(
+      'circle[stroke="#e2c58c"][opacity="0.8"]'
+    );
     expect(ringCircles.length).toBe(2); // Only Saturn's dual rings
     // Ellipses are planet/comet orbits only
-    const planetOrbitEllipses2 = svg!.querySelectorAll('ellipse[stroke-dasharray="5, 5"]');
-    const cometEllipses2 = svg!.querySelectorAll('ellipse[stroke-dasharray="4, 8"]');
-    expect(svg!.querySelectorAll("ellipse").length).toBe(
+    const planetOrbitEllipses2 = requireDefined(svg).querySelectorAll(
+      'ellipse[stroke-dasharray="5, 5"]'
+    );
+    const cometEllipses2 = requireDefined(svg).querySelectorAll('ellipse[stroke-dasharray="4, 8"]');
+    expect(requireDefined(svg).querySelectorAll("ellipse").length).toBe(
       planetOrbitEllipses2.length + cometEllipses2.length
     );
 
     // Slice 2 (#199): the saturn-shadow clip and its clipped overlay belong to Saturn
     // alone — exactly one of each in the whole scene.
-    expect(svg!.querySelectorAll("clipPath#saturn-shadow").length).toBe(1);
-    expect(svg!.querySelectorAll('circle[clip-path="url(#saturn-shadow)"]').length).toBe(1);
+    expect(requireDefined(svg).querySelectorAll("clipPath#saturn-shadow").length).toBe(1);
+    expect(
+      requireDefined(svg).querySelectorAll('circle[clip-path="url(#saturn-shadow)"]').length
+    ).toBe(1);
   });
 
   it("renders Moon orbit as a dotted circle centered on Earth", () => {
@@ -708,16 +741,18 @@ describe("renderSolarSystem", () => {
     const svg = container.querySelector("svg");
     // Moon orbit: dashed circle drawn with the same stroke weight and dash pattern as
     // every other orbit (bodies.ts renderOrbit), so it does not read as a fainter ring.
-    const moonOrbit = svg!.querySelector('circle[stroke-dasharray="5, 5"]');
+    const moonOrbit = requireDefined(svg).querySelector('circle[stroke-dasharray="5, 5"]');
     expect(moonOrbit).not.toBeNull();
-    expect(moonOrbit!.getAttribute("r")).toBe("22");
-    expect(moonOrbit!.getAttribute("stroke-width")).toBe("1");
-    expect(moonOrbit!.getAttribute("style")).toContain("color-mix(in srgb, currentColor 12%");
-    expect(moonOrbit!.getAttribute("fill")).toBe("none");
+    expect(requireDefined(moonOrbit).getAttribute("r")).toBe("22");
+    expect(requireDefined(moonOrbit).getAttribute("stroke-width")).toBe("1");
+    expect(requireDefined(moonOrbit).getAttribute("style")).toContain(
+      "color-mix(in srgb, currentColor 12%"
+    );
+    expect(requireDefined(moonOrbit).getAttribute("fill")).toBe("none");
 
     // Should be centered at Earth's position
-    const earthCx = Number(moonOrbit!.getAttribute("cx"));
-    const earthCy = Number(moonOrbit!.getAttribute("cy"));
+    const earthCx = Number(requireDefined(moonOrbit).getAttribute("cx"));
+    const earthCy = Number(requireDefined(moonOrbit).getAttribute("cy"));
 
     // Earth body should be at the same position
     const earthBody = bodyPos(svg, "#3f7fc4");
@@ -730,18 +765,18 @@ describe("renderSolarSystem", () => {
     renderInto(container, new Date("2026-02-14"));
 
     const svg = container.querySelector("svg");
-    const allElements = Array.from(svg!.children);
+    const allElements = Array.from(requireDefined(svg).children);
 
     // Moon orbit: the dashed circle, sharing the standard "5, 5" orbit pattern
-    const moonOrbit = svg!.querySelector('circle[stroke-dasharray="5, 5"]');
+    const moonOrbit = requireDefined(svg).querySelector('circle[stroke-dasharray="5, 5"]');
     expect(moonOrbit).not.toBeNull();
 
     // Moon body: plain grey circle (#c8c6c0), off-center body
     const moonBody = bodyCircle(svg, "#c8c6c0");
     expect(moonBody).not.toBeNull();
 
-    const orbitIdx = allElements.indexOf(moonOrbit!);
-    const bodyIdx = allElements.indexOf(moonBody!);
+    const orbitIdx = allElements.indexOf(requireDefined(moonOrbit));
+    const bodyIdx = allElements.indexOf(requireDefined(moonBody));
     expect(orbitIdx).toBeLessThan(bodyIdx);
   });
 
@@ -762,9 +797,9 @@ describe("renderSolarSystem", () => {
     renderInto(container, new Date("2026-02-14T15:00:00"));
 
     const svg = container.querySelector("svg");
-    const needle = svg!.querySelector('line[stroke-width="2"][style*="color-mix"]');
+    const needle = requireDefined(svg).querySelector('line[stroke-width="2"][style*="color-mix"]');
     expect(needle).not.toBeNull();
-    expect(needle!.getAttribute("stroke-width")).toBe("2");
+    expect(requireDefined(needle).getAttribute("stroke-width")).toBe("2");
   });
 
   it("observer needle points in observer angle direction with length equal to Earth body radius", () => {
@@ -774,20 +809,20 @@ describe("renderSolarSystem", () => {
     renderInto(container, date);
 
     const svg = container.querySelector("svg");
-    const needle = svg!.querySelector('line[stroke-width="2"][style*="color-mix"]');
-    const x1 = Number(needle!.getAttribute("x1"));
-    const y1 = Number(needle!.getAttribute("y1"));
-    const x2 = Number(needle!.getAttribute("x2"));
-    const y2 = Number(needle!.getAttribute("y2"));
+    const needle = requireDefined(svg).querySelector('line[stroke-width="2"][style*="color-mix"]');
+    const x1 = Number(requireDefined(needle).getAttribute("x1"));
+    const y1 = Number(requireDefined(needle).getAttribute("y1"));
+    const x2 = Number(requireDefined(needle).getAttribute("x2"));
+    const y2 = Number(requireDefined(needle).getAttribute("y2"));
 
     // Needle length should equal Earth's body radius (size = 10)
     const dx = x2 - x1;
     const dy = y2 - y1;
     const needleLength = Math.sqrt(dx * dx + dy * dy);
-    expect(needleLength).toBeCloseTo(earth!.size, 1);
+    expect(needleLength).toBeCloseTo(requireDefined(earth).size, 1);
 
     // The needle direction should match the observer angle (toward visible sky)
-    const earthAngle = calculatePlanetPosition(earth!, date);
+    const earthAngle = calculatePlanetPosition(requireDefined(earth), date);
     const observerAngle = calculateObserverAngle(earthAngle, date);
 
     const actualAngle = Math.atan2(-dy, dx); // SVG y is flipped
@@ -803,11 +838,11 @@ describe("renderSolarSystem", () => {
 
     const svg = container.querySelector("svg");
     // Find the small dot at the needle tip (r=2, needle color)
-    const dots = Array.from(svg!.querySelectorAll("circle[r='2']")).filter((el) =>
+    const dots = Array.from(requireDefined(svg).querySelectorAll("circle[r='2']")).filter((el) =>
       el.getAttribute("style")?.includes("color-mix")
     );
     expect(dots.length).toBe(1);
-    expect(dots[0]!.getAttribute("r")).toBe("2");
+    expect(requireDefined(dots[0]).getAttribute("r")).toBe("2");
   });
 
   // Moved to the gallery strip in #140 — the orbiting moon marker stays, the phase disc
@@ -830,7 +865,7 @@ describe("renderSolarSystem — Sun halo is zoom-aware (#199 slice 4)", () => {
     const { svg } = renderSolarSystem(DATE);
     const glow = svg.querySelector("#sun-halo-glow");
     expect(glow).not.toBeNull();
-    expect(Number(glow!.getAttribute("r"))).toBe(800 * HALO_VIEW_FRACTION);
+    expect(Number(requireDefined(glow).getAttribute("r"))).toBe(800 * HALO_VIEW_FRACTION);
   });
 
   it("updateHalo scales the glow radius to viewState.width * HALO_VIEW_FRACTION", () => {
@@ -839,10 +874,10 @@ describe("renderSolarSystem — Sun halo is zoom-aware (#199 slice 4)", () => {
 
     updateHalo({ centerX: 400, centerY: 400, width: 320 });
     // Tightest zoom rung.
-    expect(Number(glow!.getAttribute("r"))).toBe(320 * HALO_VIEW_FRACTION);
+    expect(Number(requireDefined(glow).getAttribute("r"))).toBe(320 * HALO_VIEW_FRACTION);
 
     updateHalo({ centerX: 400, centerY: 400, width: 800 });
-    expect(Number(glow!.getAttribute("r"))).toBe(800 * HALO_VIEW_FRACTION);
+    expect(Number(requireDefined(glow).getAttribute("r"))).toBe(800 * HALO_VIEW_FRACTION);
   });
 
   it("updateHalo changes only the radius — the glow stays centred at 400,400", () => {
@@ -850,9 +885,9 @@ describe("renderSolarSystem — Sun halo is zoom-aware (#199 slice 4)", () => {
     const glow = svg.querySelector("#sun-halo-glow");
 
     updateHalo({ centerX: 120, centerY: 700, width: 480 });
-    expect(glow!.getAttribute("cx")).toBe("400");
-    expect(glow!.getAttribute("cy")).toBe("400");
-    expect(Number(glow!.getAttribute("r"))).toBe(480 * HALO_VIEW_FRACTION);
+    expect(requireDefined(glow).getAttribute("cx")).toBe("400");
+    expect(requireDefined(glow).getAttribute("cy")).toBe("400");
+    expect(Number(requireDefined(glow).getAttribute("r"))).toBe(480 * HALO_VIEW_FRACTION);
   });
 
   it("updateHalo is a no-op (does not throw) when the glow circle is absent", () => {
@@ -869,7 +904,9 @@ describe("renderSolarSystem — Sun halo is zoom-aware (#199 slice 4)", () => {
     const sun = bodyCircle(svg, "#ffd700");
     expect(halo).not.toBeNull();
     expect(sun).not.toBeNull();
-    const following = halo!.compareDocumentPosition(sun!) & Node.DOCUMENT_POSITION_FOLLOWING;
+    const following =
+      requireDefined(halo).compareDocumentPosition(requireDefined(sun)) &
+      Node.DOCUMENT_POSITION_FOLLOWING;
     expect(following).toBeTruthy();
   });
 });
@@ -886,28 +923,29 @@ describe("renderSolarSystem ecliptic_view", () => {
   it("planet Y-coordinates mirror around CENTER when flipped", () => {
     const normal = getEarthPosition(false);
     const flipped = getEarthPosition(true);
-    expect(normal!.x).toBeCloseTo(flipped!.x, 3);
-    expect(normal!.y + flipped!.y).toBeCloseTo(2 * CENTER, 3);
+    expect(requireDefined(normal).x).toBeCloseTo(requireDefined(flipped).x, 3);
+    expect(requireDefined(normal).y + requireDefined(flipped).y).toBeCloseTo(2 * CENTER, 3);
   });
 
   it("default (eclipticView=false) places planet at CENTER - radius*sin(angle)", () => {
     const earth = PLANETS.find((p) => p.name === "Earth");
-    const earthIndex = PLANETS.indexOf(earth!);
-    const { angle, trueAnomaly } = calculatePlanetOrbit(earth!, DATE);
-    const packedOffset = packOrbitRadii(PLANETS)[earthIndex]! - auToRadius(earth!.au);
-    const { aPx, ePx } = computePlanetVisualEllipse(earth!, packedOffset);
+    const earthIndex = PLANETS.indexOf(requireDefined(earth));
+    const { angle, trueAnomaly } = calculatePlanetOrbit(requireDefined(earth), DATE);
+    const packedOffset =
+      requireDefined(packOrbitRadii(PLANETS)[earthIndex]) - auToRadius(requireDefined(earth).au);
+    const { aPx, ePx } = computePlanetVisualEllipse(requireDefined(earth), packedOffset);
     const radius = (aPx * (1 - ePx * ePx)) / (1 + ePx * Math.cos(trueAnomaly));
     const { positions } = renderSolarSystem(DATE, "north", null, {}, false);
     const pos = positions.find((p) => p.name === "Earth");
-    expect(pos!.y).toBeCloseTo(CENTER - radius * Math.sin(angle), 5);
+    expect(requireDefined(pos).y).toBeCloseTo(CENTER - radius * Math.sin(angle), 5);
   });
 
   it("flipped view produces a different Y for a planet not on the equator", () => {
     const normal = getEarthPosition(false);
     const flipped = getEarthPosition(true);
     // Only equal if sin(angle) == 0 (planet on X-axis), extremely unlikely
-    if (Math.abs(normal!.y - CENTER) > 0.5) {
-      expect(normal!.y).not.toBeCloseTo(flipped!.y, 1);
+    if (Math.abs(requireDefined(normal).y - CENTER) > 0.5) {
+      expect(requireDefined(normal).y).not.toBeCloseTo(requireDefined(flipped).y, 1);
     }
   });
 });
@@ -925,11 +963,11 @@ function markerLiesOnDrawnEllipse(
     .replace(/matrix\(|\)/g, "")
     .split(",")
     .map(Number);
-  const det = a! * d! - b! * c!;
-  const px = markerX - e!;
-  const py = markerY - f!;
-  const localX = (d! * px - c! * py) / det;
-  const localY = (-b! * px + a! * py) / det;
+  const det = requireDefined(a) * requireDefined(d) - requireDefined(b) * requireDefined(c);
+  const px = markerX - requireDefined(e);
+  const py = markerY - requireDefined(f);
+  const localX = (requireDefined(d) * px - requireDefined(c) * py) / det;
+  const localY = (-requireDefined(b) * px + requireDefined(a) * py) / det;
   const value = (localX / rx) ** 2 + (localY / ry) ** 2;
   return Math.abs(value - 1) < 1e-9;
 }
@@ -958,11 +996,19 @@ describe("renderSolarSystem — planet markers stay on their drawn orbit ellipse
         // each planet to its ellipse by index rather than duplicating the
         // renderer's ellipse math here.
         const ellipseEl = orbitEllipses[PLANETS.indexOf(planet)];
-        const rx = Number(ellipseEl!.getAttribute("rx"));
-        const ry = Number(ellipseEl!.getAttribute("ry"));
-        const transform = ellipseEl!.getAttribute("transform");
+        const rx = Number(requireDefined(ellipseEl).getAttribute("rx"));
+        const ry = Number(requireDefined(ellipseEl).getAttribute("ry"));
+        const transform = requireDefined(ellipseEl).getAttribute("transform");
         const pos = positions.find((p) => p.name === planet.name);
-        expect(markerLiesOnDrawnEllipse(transform!, rx, ry, pos!.x, pos!.y)).toBe(true);
+        expect(
+          markerLiesOnDrawnEllipse(
+            requireDefined(transform),
+            rx,
+            ry,
+            requireDefined(pos).x,
+            requireDefined(pos).y
+          )
+        ).toBe(true);
       }
     }
   });
@@ -988,8 +1034,8 @@ function distanceToDrawnEllipse(
     const t = (2 * Math.PI * i) / STEPS;
     const localX = rx * Math.cos(t);
     const localY = ry * Math.sin(t);
-    const px = a! * localX + c! * localY + e!;
-    const py = b! * localX + d! * localY + f!;
+    const px = requireDefined(a) * localX + requireDefined(c) * localY + requireDefined(e);
+    const py = requireDefined(b) * localX + requireDefined(d) * localY + requireDefined(f);
     const dist = Math.hypot(px - x, py - y);
     if (dist < minDist) minDist = dist;
   }
@@ -1014,15 +1060,15 @@ describe("renderSolarSystem — AU labels sit next to the drawn orbit ring (#94)
 
     PLANETS.forEach((_planet, i) => {
       const ellipseEl = orbitEllipses[i];
-      const rx = Number(ellipseEl!.getAttribute("rx"));
-      const ry = Number(ellipseEl!.getAttribute("ry"));
-      const transform = ellipseEl!.getAttribute("transform");
+      const rx = Number(requireDefined(ellipseEl).getAttribute("rx"));
+      const ry = Number(requireDefined(ellipseEl).getAttribute("ry"));
+      const transform = requireDefined(ellipseEl).getAttribute("transform");
 
       const [topLabel, bottomLabel] = auLabels.slice(i * 2, i * 2 + 2);
       for (const label of [topLabel, bottomLabel]) {
-        const x = Number(label!.getAttribute("x"));
-        const y = Number(label!.getAttribute("y"));
-        const dist = distanceToDrawnEllipse(transform!, rx, ry, x, y);
+        const x = Number(requireDefined(label).getAttribute("x"));
+        const y = Number(requireDefined(label).getAttribute("y"));
+        const dist = distanceToDrawnEllipse(requireDefined(transform), rx, ry, x, y);
         expect(dist).toBeLessThanOrEqual(LABEL_TOLERANCE_PX);
       }
     });
@@ -1040,7 +1086,7 @@ describe("renderSolarSystem — AU labels sit next to the drawn orbit ring (#94)
     "Mercury's top and bottom AU labels are distinct and match the ring — %s",
     (_label, eclipticView) => {
       const mercury = PLANETS.find((p) => p.name === "Mercury");
-      const mercuryIndex = PLANETS.indexOf(mercury!);
+      const mercuryIndex = PLANETS.indexOf(requireDefined(mercury));
       const { svg } = renderSolarSystem(new Date("2026-02-14"), "north", null, {}, eclipticView);
 
       const orbitEllipses = Array.from(
@@ -1051,13 +1097,15 @@ describe("renderSolarSystem — AU labels sit next to the drawn orbit ring (#94)
 
       // Distinct values — the bug this test guards against printed the same
       // "0.4 AU" (Mercury's semi-major axis) on both sides.
-      expect(topLabel!.textContent).not.toBe(bottomLabel!.textContent);
+      expect(requireDefined(topLabel).textContent).not.toBe(
+        requireDefined(bottomLabel).textContent
+      );
 
       // Both readings fall within Mercury's real perihelion/aphelion range.
-      const perihelion = mercury!.au * (1 - mercury!.eccentricity);
-      const aphelion = mercury!.au * (1 + mercury!.eccentricity);
+      const perihelion = requireDefined(mercury).au * (1 - requireDefined(mercury).eccentricity);
+      const aphelion = requireDefined(mercury).au * (1 + requireDefined(mercury).eccentricity);
       for (const label of [topLabel, bottomLabel]) {
-        const shownAU = Number.parseFloat(label!.textContent);
+        const shownAU = Number.parseFloat(requireDefined(label).textContent);
         expect(shownAU).toBeGreaterThanOrEqual(perihelion - 0.05);
         expect(shownAU).toBeLessThanOrEqual(aphelion + 0.05);
       }
@@ -1068,35 +1116,49 @@ describe("renderSolarSystem — AU labels sit next to the drawn orbit ring (#94)
       // transform, so that crossing point can be solved independently here
       // rather than trusting the renderer's own computation.
       const ellipseEl = orbitEllipses[mercuryIndex];
-      const rx = Number(ellipseEl!.getAttribute("rx"));
-      const ry = Number(ellipseEl!.getAttribute("ry"));
-      const transform = ellipseEl!.getAttribute("transform");
-      const [a, b, c, d, e, f] = transform!
+      const rx = Number(requireDefined(ellipseEl).getAttribute("rx"));
+      const ry = Number(requireDefined(ellipseEl).getAttribute("ry"));
+      const transform = requireDefined(ellipseEl).getAttribute("transform");
+      const [a, b, c, d, e, f] = requireDefined(transform)
         .replace(/matrix\(|\)/g, "")
         .split(",")
         .map(Number);
-      const A = a! * rx;
-      const B = c! * ry;
+      const A = requireDefined(a) * rx;
+      const B = requireDefined(c) * ry;
       const radius = Math.hypot(A, B);
       const phi = Math.atan2(B, A);
-      const delta = Math.acos(Math.max(-1, Math.min(1, (SVG_CENTER - e!) / radius)));
+      const delta = Math.acos(Math.max(-1, Math.min(1, (SVG_CENTER - requireDefined(e)) / radius)));
       const crossings = [phi + delta, phi - delta].map((t) => {
         const localX = rx * Math.cos(t);
         const localY = ry * Math.sin(t);
-        return { x: a! * localX + c! * localY + e!, y: b! * localX + d! * localY + f! };
+        return {
+          x: requireDefined(a) * localX + requireDefined(c) * localY + requireDefined(e),
+          y: requireDefined(b) * localX + requireDefined(d) * localY + requireDefined(f),
+        };
       });
       const [topCrossing, bottomCrossing] =
-        crossings[0]!.y <= crossings[1]!.y ? crossings : [crossings[1], crossings[0]];
+        requireDefined(crossings[0]).y <= requireDefined(crossings[1]).y
+          ? crossings
+          : [crossings[1], crossings[0]];
 
       const expectedTopAU = radiusFromAU(
-        Math.hypot(topCrossing!.x - SVG_CENTER, topCrossing!.y - SVG_CENTER)
+        Math.hypot(
+          requireDefined(topCrossing).x - SVG_CENTER,
+          requireDefined(topCrossing).y - SVG_CENTER
+        )
       );
       const expectedBottomAU = radiusFromAU(
-        Math.hypot(bottomCrossing!.x - SVG_CENTER, bottomCrossing!.y - SVG_CENTER)
+        Math.hypot(
+          requireDefined(bottomCrossing).x - SVG_CENTER,
+          requireDefined(bottomCrossing).y - SVG_CENTER
+        )
       );
       // Printed text is rounded to 1 decimal place, so allow that rounding.
-      expect(Number.parseFloat(topLabel!.textContent)).toBeCloseTo(expectedTopAU, 1);
-      expect(Number.parseFloat(bottomLabel!.textContent)).toBeCloseTo(expectedBottomAU, 1);
+      expect(Number.parseFloat(requireDefined(topLabel).textContent)).toBeCloseTo(expectedTopAU, 1);
+      expect(Number.parseFloat(requireDefined(bottomLabel).textContent)).toBeCloseTo(
+        expectedBottomAU,
+        1
+      );
     }
   );
 
@@ -1109,16 +1171,16 @@ describe("renderSolarSystem — AU labels sit next to the drawn orbit ring (#94)
     "%s's AU labels stay within its perihelion/aphelion range",
     (planetName) => {
       const planet = PLANETS.find((p) => p.name === planetName);
-      const planetIndex = PLANETS.indexOf(planet!);
+      const planetIndex = PLANETS.indexOf(requireDefined(planet));
       const { svg } = renderSolarSystem(new Date("2026-02-14"), "north", null, {}, false);
 
       const auLabels = Array.from(svg.querySelectorAll('text[font-size="9"]'));
       const [topLabel, bottomLabel] = auLabels.slice(planetIndex * 2, planetIndex * 2 + 2);
 
-      const perihelion = planet!.au * (1 - planet!.eccentricity);
-      const aphelion = planet!.au * (1 + planet!.eccentricity);
+      const perihelion = requireDefined(planet).au * (1 - requireDefined(planet).eccentricity);
+      const aphelion = requireDefined(planet).au * (1 + requireDefined(planet).eccentricity);
       for (const label of [topLabel, bottomLabel]) {
-        const shownAU = Number.parseFloat(label!.textContent);
+        const shownAU = Number.parseFloat(requireDefined(label).textContent);
         expect(shownAU).toBeGreaterThanOrEqual(perihelion - 0.05);
         expect(shownAU).toBeLessThanOrEqual(aphelion + 0.05);
       }

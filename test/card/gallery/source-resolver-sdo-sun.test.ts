@@ -12,6 +12,7 @@ import {
   sunSlotProbe,
 } from "../../../src/card/gallery/source-resolver-sdo-sun.js";
 import { UrlCache } from "../../../src/card/gallery/url-cache.js";
+import { requireDefined } from "../../../src/require-defined.js";
 
 // Same pattern as gallery-controller.test.ts's stubImagePreload: recover()'s retry loop goes
 // through a real off-DOM `new Image()` decode, so a failing-then-succeeding sequence needs
@@ -49,7 +50,14 @@ function stubArchive(isPublished: (slotMs: number) => boolean) {
         const match = /\/(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})_/.exec(this.src);
         if (!match) return Promise.reject(new Error("unparseable slot URL"));
         const [, y, mo, d, h, mi, sec] = match.map(Number);
-        const slot = Date.UTC(y!, mo! - 1, d!, h!, mi!, sec!);
+        const slot = Date.UTC(
+          requireDefined(y),
+          requireDefined(mo) - 1,
+          requireDefined(d),
+          requireDefined(h),
+          requireDefined(mi),
+          requireDefined(sec)
+        );
         const ok = isPublished(slot);
         state.probes.push({ slot, ok });
         return ok ? Promise.resolve() : Promise.reject(new Error("404"));
@@ -607,7 +615,7 @@ describe("source-resolver-sdo-sun", () => {
         // full derivation. gapSlots <= 0 means the guess already landed on or past the newest
         // published frame (inside the 30-min publish buffer), so there was nothing to search for
         // and the theoretical floor collapses to that one guess.
-        const gapSlots = (archive.probes[0]!.slot - newestSlot) / SUN_CACHE_TTL_MS;
+        const gapSlots = (requireDefined(archive.probes[0]).slot - newestSlot) / SUN_CACHE_TTL_MS;
         const optimal = gapSlots <= 0 ? 1 : 1 + 2 * Math.ceil(Math.log2(gapSlots + 1));
         print(
           `\n${label}: gap ${Math.max(gapSlots, 0)} slots (${(Math.max(gapSlots, 0) * 15) / 60}h), ` +
@@ -684,7 +692,7 @@ describe("source-resolver-sdo-sun", () => {
       const image = await resolver.resolve(debug, debug);
       const cold = report("COLD START", now, 0);
 
-      const gapSlots = (cold[0]!.slot - newest) / SUN_CACHE_TTL_MS;
+      const gapSlots = (requireDefined(cold[0]).slot - newest) / SUN_CACHE_TTL_MS;
       const optimal = 1 + 2 * Math.ceil(Math.log2(gapSlots + 1));
       print(
         `\n  gap ${gapSlots} slots (${(gapSlots * 15) / 60}h)  ` +

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { requireDefined } from "../src/require-defined.js";
 
 describe("src/index.js bootstrap", () => {
   afterEach(() => {
@@ -21,10 +22,10 @@ describe("src/index.js bootstrap", () => {
     expect(Array.isArray(window.customCards)).toBe(true);
     const entry = window.customCards.find((c) => c.type === "ha-planetary-solar-system-card");
     expect(entry).toBeDefined();
-    expect(entry!.name).toBe("Solar View Card");
-    expect(typeof entry!.description).toBe("string");
+    expect(requireDefined(entry).name).toBe("Solar View Card");
+    expect(typeof requireDefined(entry).description).toBe("string");
     // HA card picker renders a live preview only when this is true
-    expect(entry!.preview).toBe(true);
+    expect(requireDefined(entry).preview).toBe(true);
   });
 
   it("appends to a pre-existing window.customCards array", async () => {
@@ -33,6 +34,6 @@ describe("src/index.js bootstrap", () => {
     await import("../src/index.js");
     // Must have kept the pre-existing entry and added the new one
     expect(window.customCards.length).toBeGreaterThan(1);
-    expect(window.customCards[0]!.type).toBe("pre-existing-card");
+    expect(requireDefined(window.customCards[0]).type).toBe("pre-existing-card");
   });
 });

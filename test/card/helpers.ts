@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, beforeEach, vi } from "vitest";
 import { SolarViewCard } from "../../src/card/card.js";
 import { urlCache } from "../../src/card/gallery/url-cache.js";
+import { requireDefined } from "../../src/require-defined.js";
 
 const TEST_CARD_TAG = "ha-planetary-solar-system-card-test";
 
@@ -69,35 +70,41 @@ export function createAndMount(config?: Record<string, unknown>) {
 }
 
 export function getCardCss(card: TestCard) {
-  return Array.from(card.shadowRoot!.adoptedStyleSheets, (sheet) =>
+  return Array.from(requireDefined(card.shadowRoot).adoptedStyleSheets, (sheet) =>
     Array.from(sheet.cssRules, (rule) => rule.cssText).join("\n")
   ).join("\n");
 }
 
 export function clickButton(card: TestCard, action: string) {
-  const btn = card.shadowRoot!.querySelector(`button[data-action="${action}"]`);
-  (btn! as HTMLElement).click();
+  const btn = requireDefined(card.shadowRoot).querySelector(`button[data-action="${action}"]`);
+  (requireDefined(btn) as HTMLElement).click();
 }
 
 // Drives a real pointer drag across the SVG. A zero delta taps without moving — pointerdown
 // fires on every tap (planet clicks included), which must not count as taking the view over.
 export function dragView(card: TestCard, dx = 0, dy = 0) {
-  const svg = card.shadowRoot!.querySelector("#solar-view svg");
-  svg!.setPointerCapture = () => {};
-  svg!.releasePointerCapture = () => {};
-  svg!.dispatchEvent(new PointerEvent("pointerdown", { clientX: 200, clientY: 200 }));
+  const svg = requireDefined(card.shadowRoot).querySelector("#solar-view svg");
+  requireDefined(svg).setPointerCapture = () => {};
+  requireDefined(svg).releasePointerCapture = () => {};
+  requireDefined(svg).dispatchEvent(
+    new PointerEvent("pointerdown", { clientX: 200, clientY: 200 })
+  );
   if (dx || dy) {
-    svg!.dispatchEvent(new PointerEvent("pointermove", { clientX: 200 + dx, clientY: 200 + dy }));
+    requireDefined(svg).dispatchEvent(
+      new PointerEvent("pointermove", { clientX: 200 + dx, clientY: 200 + dy })
+    );
   }
-  svg!.dispatchEvent(new PointerEvent("pointerup", { clientX: 200 + dx, clientY: 200 + dy }));
+  requireDefined(svg).dispatchEvent(
+    new PointerEvent("pointerup", { clientX: 200 + dx, clientY: 200 + dy })
+  );
 }
 
 export function getSvgViewBox(card: TestCard) {
-  const svg = card.shadowRoot!.querySelector("#solar-view svg");
-  return svg!.getAttribute("viewBox");
+  const svg = requireDefined(card.shadowRoot).querySelector("#solar-view svg");
+  return requireDefined(svg).getAttribute("viewBox");
 }
 
 export function parseViewBox(card: TestCard) {
-  const parts = getSvgViewBox(card)!.split(" ").map(Number);
+  const parts = requireDefined(getSvgViewBox(card)).split(" ").map(Number);
   return { minX: parts[0], minY: parts[1], width: parts[2], height: parts[3] };
 }

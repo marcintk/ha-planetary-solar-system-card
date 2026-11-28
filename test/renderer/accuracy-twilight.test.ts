@@ -8,6 +8,7 @@ import {
   renderDayNightSplit,
 } from "../../src/renderer/observer.js";
 import { SVG_NS } from "../../src/renderer/svg-utils.js";
+import { requireDefined } from "../../src/require-defined.js";
 import type { LocationData } from "../../src/types.js";
 import { DATES, MATRIX, SITES, TWILIGHT_THRESHOLDS } from "../fixtures/observer-matrix.js";
 import { findThresholdCrossings } from "../helpers/sky.js";
@@ -104,14 +105,14 @@ describe("twilight boundaries are ordered by depth", () => {
 
       // TWILIGHT_THRESHOLDS is [0, -6, -12, -18] — index 3 is the deepest.
       const dawn = crossings.map((c) => (c.dawn as Date).getTime());
-      expect(dawn[3]).toBeLessThan(dawn[2]!);
-      expect(dawn[2]).toBeLessThan(dawn[1]!);
-      expect(dawn[1]).toBeLessThan(dawn[0]!);
+      expect(dawn[3]).toBeLessThan(requireDefined(dawn[2]));
+      expect(dawn[2]).toBeLessThan(requireDefined(dawn[1]));
+      expect(dawn[1]).toBeLessThan(requireDefined(dawn[0]));
 
       const dusk = crossings.map((c) => (c.dusk as Date).getTime());
-      expect(dusk[0]).toBeLessThan(dusk[1]!);
-      expect(dusk[1]).toBeLessThan(dusk[2]!);
-      expect(dusk[2]).toBeLessThan(dusk[3]!);
+      expect(dusk[0]).toBeLessThan(requireDefined(dusk[1]));
+      expect(dusk[1]).toBeLessThan(requireDefined(dusk[2]));
+      expect(dusk[2]).toBeLessThan(requireDefined(dusk[3]));
     }
   );
 });
@@ -175,7 +176,7 @@ describe("twilight cone relative to the Earth–Sun line", () => {
       const noon = new Date(
         new Date(`${DATES[date]}T00:00:00Z`).getTime() + solarNoonUtcHours(lon) * 3600000
       );
-      const earthAngle = calculatePlanetPosition(earth!, noon);
+      const earthAngle = calculatePlanetPosition(requireDefined(earth), noon);
       const obsAngle = calculateObserverAngle(earthAngle, noon, timezone, lon);
       const sunDir = earthAngle + Math.PI;
       const diffDeg =
@@ -222,7 +223,7 @@ describe("spherical vs orbital solar elevation", () => {
       ] as const) {
         const when = new Date(base + offsetH * 3600000);
         const spherical = computeSolarElevationDeg(lat, lon, when);
-        const earthAngle = calculatePlanetPosition(earth!, when);
+        const earthAngle = calculatePlanetPosition(requireDefined(earth), when);
         const obsAngle = calculateObserverAngle(earthAngle, when, timezone, lon);
         const orbital = calculateSolarElevationDeg(obsAngle, earthAngle);
         // Near the equator "noon" can still be within a few degrees of 0 at a solstice, so only
@@ -245,7 +246,7 @@ describe("spherical vs orbital solar elevation", () => {
       const spherical = computeSolarElevationDeg(lat, lon, noon);
       expect(Math.abs(spherical - (90 - Math.abs(lat)))).toBeLessThan(2);
 
-      const earthAngle = calculatePlanetPosition(earth!, noon);
+      const earthAngle = calculatePlanetPosition(requireDefined(earth), noon);
       const obsAngle = calculateObserverAngle(earthAngle, noon, timezone, lon);
       const orbital = calculateSolarElevationDeg(obsAngle, earthAngle);
       expect(orbital).toBeGreaterThan(85);
@@ -275,14 +276,20 @@ describe("the rendered twilight cone edge points at the Sun at each boundary cro
   // Clip-path format: "M ax ay L lx ly A D D 0 flag 1 rx ry Z" — indices 0,1 anchor; 2,3 left
   // edge; 9,10 right edge. SVG y is inverted (eclipticViewDirection = -1), flip it back.
   const coneEdgeAngles = (svg: SVGElement) => {
-    const c = svg
-      .querySelector("clipPath path")!
-      .getAttribute("d")!
-      .match(/-?[\d.]+/g)!
-      .map(Number);
+    const c = requireDefined(
+      requireDefined(requireDefined(svg.querySelector("clipPath path")).getAttribute("d")).match(
+        /-?[\d.]+/g
+      )
+    ).map(Number);
     return {
-      left: Math.atan2(-(c[3]! - c[1]!), c[2]! - c[0]!),
-      right: Math.atan2(-(c[10]! - c[1]!), c[9]! - c[0]!),
+      left: Math.atan2(
+        -(requireDefined(c[3]) - requireDefined(c[1])),
+        requireDefined(c[2]) - requireDefined(c[0])
+      ),
+      right: Math.atan2(
+        -(requireDefined(c[10]) - requireDefined(c[1])),
+        requireDefined(c[9]) - requireDefined(c[0])
+      ),
     };
   };
 
@@ -297,7 +304,7 @@ describe("the rendered twilight cone edge points at the Sun at each boundary cro
       // past the crossing the band flips (e.g. below −18° the cone snaps to a flat 90° night
       // half-plane) and the "edge" is no longer the twilight line.
       const inBand = new Date(dusk.getTime() - 60_000);
-      const sunDir = calculatePlanetPosition(earth!, inBand) + Math.PI;
+      const sunDir = calculatePlanetPosition(requireDefined(earth), inBand) + Math.PI;
       const svg = document.createElementNS(SVG_NS, "svg");
       renderDayNightSplit(svg, 200, inBand, { lat, lon } as LocationData);
 

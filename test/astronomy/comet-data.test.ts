@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { COMETS } from "../../src/astronomy/comet-data.js";
+import { requireDefined } from "../../src/require-defined.js";
 
 describe("comet-data constants", () => {
   it("exports a non-empty COMETS array", () => {
@@ -28,11 +29,11 @@ describe("comet-data constants", () => {
   it("Halley's comet is present with correct orbital elements", () => {
     const halley = COMETS.find((c) => c.name === "Halley");
     expect(halley).toBeDefined();
-    expect(halley!.semiMajorAxis).toBeCloseTo(17.834, 2);
-    expect(halley!.eccentricity).toBeCloseTo(0.967, 3);
-    expect(halley!.periodDays).toBe(27510);
-    expect(halley!.longitudeOfPerihelion).toBeCloseTo(111.33, 1);
-    expect(halley!.meanAnomalyJ2000).toBeCloseTo(38.38, 1);
+    expect(requireDefined(halley).semiMajorAxis).toBeCloseTo(17.834, 2);
+    expect(requireDefined(halley).eccentricity).toBeCloseTo(0.967, 3);
+    expect(requireDefined(halley).periodDays).toBe(27510);
+    expect(requireDefined(halley).longitudeOfPerihelion).toBeCloseTo(111.33, 1);
+    expect(requireDefined(halley).meanAnomalyJ2000).toBeCloseTo(38.38, 1);
   });
 
   it("all comets have eccentricity between 0 and 1 (bound orbit)", () => {
@@ -59,6 +60,6 @@ describe("comet-data constants", () => {
 
   it("Halley has a tailLength property", () => {
     const halley = COMETS.find((c) => c.name === "Halley");
-    expect(halley!.tailLength).toBeGreaterThan(0);
+    expect(requireDefined(halley).tailLength).toBeGreaterThan(0);
   });
 });

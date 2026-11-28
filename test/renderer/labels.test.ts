@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderSolarSystem } from "../../src/renderer/index.js";
 import { renderDynamicLabels } from "../../src/renderer/labels.js";
+import { requireDefined } from "../../src/require-defined.js";
 
 function textAt(svg: SVGSVGElement, index = 0) {
   return svg.querySelectorAll("text")[index];
@@ -8,7 +9,10 @@ function textAt(svg: SVGSVGElement, index = 0) {
 
 function labelPosition(svg: SVGSVGElement, name: string) {
   const label = Array.from(svg.querySelectorAll("text")).find((t) => t.textContent === name);
-  return { x: Number(label!.getAttribute("x")), y: Number(label!.getAttribute("y")) };
+  return {
+    x: Number(requireDefined(label).getAttribute("x")),
+    y: Number(requireDefined(label).getAttribute("y")),
+  };
 }
 
 describe("renderDynamicLabels", () => {
@@ -19,8 +23,8 @@ describe("renderDynamicLabels", () => {
     renderDynamicLabels(svg, targets, [], "#fff");
 
     const label = textAt(svg);
-    expect(Number(label!.getAttribute("x"))).toBeCloseTo(100, 5);
-    expect(Number(label!.getAttribute("y"))).toBeCloseTo(100 - 6 - 3, 5);
+    expect(Number(requireDefined(label).getAttribute("x"))).toBeCloseTo(100, 5);
+    expect(Number(requireDefined(label).getAttribute("y"))).toBeCloseTo(100 - 6 - 3, 5);
   });
 
   it("places the label above the body when the nearest neighbor is below", () => {
@@ -31,7 +35,7 @@ describe("renderDynamicLabels", () => {
     renderDynamicLabels(svg, targets, obstacles, "#fff");
 
     const label = textAt(svg);
-    expect(Number(label!.getAttribute("y"))).toBeCloseTo(200 - 21 - 3, 5);
+    expect(Number(requireDefined(label).getAttribute("y"))).toBeCloseTo(200 - 21 - 3, 5);
   });
 
   it("flips the label below the body when the nearest neighbor is close and above", () => {
@@ -42,8 +46,8 @@ describe("renderDynamicLabels", () => {
     renderDynamicLabels(svg, targets, obstacles, "#fff");
 
     const label = textAt(svg);
-    expect(Number(label!.getAttribute("x"))).toBeCloseTo(200, 5);
-    expect(Number(label!.getAttribute("y"))).toBeCloseTo(200 + 21 + 3 + 8, 5);
+    expect(Number(requireDefined(label).getAttribute("x"))).toBeCloseTo(200, 5);
+    expect(Number(requireDefined(label).getAttribute("y"))).toBeCloseTo(200 + 21 + 3 + 8, 5);
   });
 
   it("ignores a far-away body above and keeps the default above placement", () => {
@@ -54,8 +58,8 @@ describe("renderDynamicLabels", () => {
     renderDynamicLabels(svg, targets, obstacles, "#fff");
 
     const label = textAt(svg);
-    expect(Number(label!.getAttribute("x"))).toBeCloseTo(400, 5);
-    expect(Number(label!.getAttribute("y"))).toBeCloseTo(400 - 13 - 3, 5);
+    expect(Number(requireDefined(label).getAttribute("x"))).toBeCloseTo(400, 5);
+    expect(Number(requireDefined(label).getAttribute("y"))).toBeCloseTo(400 - 13 - 3, 5);
   });
 
   it("skips an obstacle that shares the target's own name", () => {
@@ -66,7 +70,7 @@ describe("renderDynamicLabels", () => {
     renderDynamicLabels(svg, targets, obstacles, "#fff");
 
     const label = textAt(svg);
-    expect(Number(label!.getAttribute("y"))).toBeCloseTo(50 - 7 - 3, 5);
+    expect(Number(requireDefined(label).getAttribute("y"))).toBeCloseTo(50 - 7 - 3, 5);
   });
 });
 

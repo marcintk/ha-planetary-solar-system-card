@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buildDebugOverlay } from "../../src/card/debug-view.js";
 import type { SourceDebugStats } from "../../src/card/gallery/debug-stats.js";
 import { formatDate } from "../../src/card/relative-time.js";
+import { requireDefined } from "../../src/require-defined.js";
 
 const zeroDebugStats: SourceDebugStats = {
   gets: 0,
@@ -44,7 +45,7 @@ describe("buildDebugOverlay", () => {
   it("shows 0s on the very first render, right at startedAt", () => {
     const startedAt = Date.now();
     const root = renderToDOM(buildDebugOverlay(stats, startedAt));
-    expect(root.querySelector(".debug-caption")!.textContent).toBe(
+    expect(requireDefined(root.querySelector(".debug-caption")).textContent).toBe(
       `since ${formatDate(new Date(startedAt))} (0s)`
     );
   });
@@ -52,7 +53,7 @@ describe("buildDebugOverlay", () => {
   it("shows seconds under a minute after startedAt", () => {
     const startedAt = Date.now() - 30_000;
     const root = renderToDOM(buildDebugOverlay(stats, startedAt));
-    expect(root.querySelector(".debug-caption")!.textContent).toBe(
+    expect(requireDefined(root.querySelector(".debug-caption")).textContent).toBe(
       `since ${formatDate(new Date(startedAt))} (30s)`
     );
   });
@@ -60,7 +61,7 @@ describe("buildDebugOverlay", () => {
   it("shows minutes only under an hour", () => {
     const startedAt = Date.now() - 5 * 60_000;
     const root = renderToDOM(buildDebugOverlay(stats, startedAt));
-    expect(root.querySelector(".debug-caption")!.textContent).toBe(
+    expect(requireDefined(root.querySelector(".debug-caption")).textContent).toBe(
       `since ${formatDate(new Date(startedAt))} (5m)`
     );
   });
@@ -68,7 +69,7 @@ describe("buildDebugOverlay", () => {
   it("shows hours and minutes when both are non-zero", () => {
     const startedAt = Date.now() - (2 * 60 + 5) * 60_000;
     const root = renderToDOM(buildDebugOverlay(stats, startedAt));
-    expect(root.querySelector(".debug-caption")!.textContent).toBe(
+    expect(requireDefined(root.querySelector(".debug-caption")).textContent).toBe(
       `since ${formatDate(new Date(startedAt))} (2h 5m)`
     );
   });
@@ -76,7 +77,7 @@ describe("buildDebugOverlay", () => {
   it("shows whole hours with no minutes remainder", () => {
     const startedAt = Date.now() - 3 * 60 * 60_000;
     const root = renderToDOM(buildDebugOverlay(stats, startedAt));
-    expect(root.querySelector(".debug-caption")!.textContent).toBe(
+    expect(requireDefined(root.querySelector(".debug-caption")).textContent).toBe(
       `since ${formatDate(new Date(startedAt))} (3h)`
     );
   });
@@ -114,7 +115,9 @@ describe("buildDebugOverlay", () => {
       sun: { ...zeroDebugStats, lastAttemptAt: Date.now() - 45_000 },
     };
     const root = renderToDOM(buildDebugOverlay(recent, Date.now()));
-    const sunRow = [...root.querySelectorAll("table tr")[3]!.children].map((td) => td.textContent);
+    const sunRow = [...requireDefined(root.querySelectorAll("table tr")[3]).children].map(
+      (td) => td.textContent
+    );
     expect(sunRow[sunRow.length - 1]).toBe("45s");
   });
 
@@ -128,7 +131,9 @@ describe("buildDebugOverlay", () => {
     };
     const root = renderToDOM(buildDebugOverlay(lockstep, Date.now()));
     const rows = [...root.querySelectorAll("table tr")].slice(1);
-    const totalRow = [...rows[rows.length - 1]!.children].map((td) => td.textContent);
+    const totalRow = [...requireDefined(rows[rows.length - 1]).children].map(
+      (td) => td.textContent
+    );
     // max(5, 5, 0) = 5, not 10 — and elapsed averages the two non-null values,
     // (100 + 200) / 2 = 150ms.
     expect(totalRow).toEqual(["total", "5", "0", "0", "0", "0", "0", "0", "150ms", "—"]);

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { requireDefined } from "../../src/require-defined.js";
 import { clickButton, dragView, setupCardTest } from "./helpers.js";
 
 setupCardTest();
@@ -70,10 +71,14 @@ describe("SolarViewCard auto_zoom", () => {
       const card = document.createElement("ha-planetary-solar-system-card-test");
       card.setConfig({ periodic_zoom_change: true });
       document.body.appendChild(card);
-      expect(card.shadowRoot!.querySelector(".zoom-level")!.textContent).toBe("1");
+      expect(
+        requireDefined(requireDefined(card.shadowRoot).querySelector(".zoom-level")).textContent
+      ).toBe("1");
       vi.advanceTimersByTime(60000);
       // Re-query after timer fires because _render() may rebuild the DOM
-      expect(card.shadowRoot!.querySelector(".zoom-level")!.textContent).toBe("2");
+      expect(
+        requireDefined(requireDefined(card.shadowRoot).querySelector(".zoom-level")).textContent
+      ).toBe("2");
       card.remove();
     });
 
@@ -245,10 +250,14 @@ describe("SolarViewCard auto_zoom", () => {
       const card = document.createElement("ha-planetary-solar-system-card-test");
       card.setConfig({ periodic_zoom_change: true, zoom_animate: true });
       document.body.appendChild(card);
-      expect(card.shadowRoot!.querySelector(".zoom-level")!.textContent).toBe("1");
+      expect(
+        requireDefined(requireDefined(card.shadowRoot).querySelector(".zoom-level")).textContent
+      ).toBe("1");
       vi.advanceTimersByTime(60000);
       // Zoom level display should update immediately to target
-      expect(card.shadowRoot!.querySelector(".zoom-level")!.textContent).toBe("2");
+      expect(
+        requireDefined(requireDefined(card.shadowRoot).querySelector(".zoom-level")).textContent
+      ).toBe("2");
       card.remove();
     });
   });

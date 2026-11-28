@@ -299,10 +299,11 @@ export class SolarViewCard extends LitElement {
     this.style.background = theme.background;
     this.style.color = theme.color;
     for (const varName of THEME_OVERRIDE_VARS) {
-      if (theme.vars[varName] === null) {
+      const value = theme.vars[varName];
+      if (value === null || value === undefined) {
         this.style.removeProperty(varName);
       } else {
-        this.style.setProperty(varName, theme.vars[varName]!);
+        this.style.setProperty(varName, value);
       }
     }
   }

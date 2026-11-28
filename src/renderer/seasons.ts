@@ -62,7 +62,7 @@ export function renderSeasonOverlay(
       normal: ["Summer", "Spring", "Winter", "Autumn"],
       ecliptic: ["Autumn", "Winter", "Spring", "Summer"],
     },
-  };
+  } as const;
 
   const [nameA, nameB, nameC, nameD] = NAME_SLOTS[hemisphere][isEcliptic ? "ecliptic" : "normal"];
 
@@ -111,7 +111,7 @@ export function renderSeasonOverlay(
       startOffset: "50%",
       "text-anchor": "middle",
     });
-    textPath.textContent = season.name!;
+    textPath.textContent = season.name;
     text.appendChild(textPath);
     svg.appendChild(text);
   });

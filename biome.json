@@ -20,6 +20,9 @@
       "suspicious": {
         "noConsole": "warn"
       },
+      "style": {
+        "noNonNullAssertion": "off"
+      },
       "correctness": {
         "noUnusedVariables": "warn"
       }

@@ -1,11 +1,13 @@
 .env
 .mcp.json
+.claude/
+.serena/
+.vitest/
+.work/
 node_modules/
 coverage/
 dist/
-.serena/
-.claude/
-docs/design-notes/.work/
+_site/
 
 # Stray shell/editor/tooling dotfiles that land in the working tree
 .bash_profile

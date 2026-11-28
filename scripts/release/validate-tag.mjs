@@ -2,6 +2,7 @@
 import { execFileSync } from "node:child_process";
 
 const releaseTag = /^v(\d+)\.(\d+)\.(\d+)$/;
+const preReleaseTag = /^v\d+\.\d+\.\d+-/;
 
 const parts = (tag) => releaseTag.exec(tag).slice(1).map(Number);
 
@@ -12,6 +13,11 @@ const compare = (a, b) => {
 };
 
 const current = process.argv[2];
+if (preReleaseTag.test(current ?? "")) {
+  console.log(`${current} is a pre-release, skipping the ordering check.`);
+  process.exit(0);
+}
+
 if (!releaseTag.test(current ?? "")) {
   console.error(`Error: "${current}" is not a vX.Y.Z tag`);
   process.exit(1);

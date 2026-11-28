@@ -7,19 +7,14 @@
     "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
     "build": "rollup -c",
     "build:prod": "NODE_ENV=production rollup -c",
-    "dev": "rollup -c -w",
+    "dev": "rollup -c --watch",
     "test": "vitest run",
-    "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "format": "biome format --write src/ test/",
-    "format:check": "biome format src/ test/",
-    "lint": "biome lint src/ test/",
-    "lint:fix": "biome lint --write src/ test/",
+    "test:watch": "vitest",
     "check": "biome check --write src/ test/",
     "typecheck": "tsc --noEmit",
     "check:ci": "tsc --noEmit && biome check src/ test/ && prettier --check \"**/*.md\"",
     "format:md": "prettier --write \"**/*.md\"",
-    "format:md:check": "prettier --check \"**/*.md\"",
     "demo:record": "node scripts/demo/record-demo.mjs",
     "quantify": "node \"$(node -p \"require(process.env.HOME+'/.claude/plugins/installed_plugins.json').plugins['human-factor@marcintk-plugins'][0].installPath\")/src/tools/quantify.mjs\""
   },
@@ -28,23 +23,20 @@
     "lovelace",
     "solar-system"
   ],
-  "prettier": {
-    "proseWrap": "always",
-    "printWidth": 100
-  },
   "license": "ISC",
   "devDependencies": {
-    "@biomejs/biome": "^2.6.8",
+    "@biomejs/biome": "^2.6.9",
     "@rollup/plugin-node-resolve": "^16.0.3",
     "@rollup/plugin-terser": "^1.0.2",
     "@rollup/plugin-typescript": "^12.3.1",
     "@stryker-mutator/core": "^10.1.1",
     "@stryker-mutator/vitest-runner": "^10.1.1",
-    "@vitest/coverage-v8": "^5.1.1",
-    "jsdom": "^31.0.0",
+    "@types/node": "^26.6.10",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.0.1",
     "playwright": "^1.65.1",
     "prettier": "^3.10.1",
-    "rollup": "^4.68.7",
+    "rollup": "^4.68.8",
     "tslib": "^2.9.1",
     "typescript": "^6.0.3",
     "vitest": "^5.0.1"
@@ -53,7 +45,14 @@
     "lit": "^3.3.3"
   },
   "overrides": {
-    "minimatch": "^11.0.1",
-    "qs": "^6.16.1"
+    "minimatch": "^11.0.9",
+    "qs": "^6.17.1"
+  },
+  "prettier": {
+    "proseWrap": "always",
+    "printWidth": 100
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

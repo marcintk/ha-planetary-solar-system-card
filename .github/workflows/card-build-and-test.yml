@@ -28,9 +28,7 @@ jobs:
         with:
           command: ci
 
-      - run: mise run build
-      - run: mise run lint
-      - run: mise run coverage
+      - run: mise run ci
 
       - name: Coverage summary
         if: always()

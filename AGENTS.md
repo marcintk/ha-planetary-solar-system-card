@@ -23,7 +23,8 @@ mise run setup         # npm install + enable git hooks, once per clone
 mise run build         # bundle src/ → dist/card.js
 mise run build-prod    # minified build (VERSION env var stamps the bundle)
 mise run dev           # rollup watch mode
-mise run demo          # regenerate docs/demo.gif via Playwright (builds first)
+mise run demo          # regenerate docs/demo.gif (builds first; needs ffmpeg + playwright chromium)
+mise run pages         # stage _site/ for GitHub Pages (docs/ + production bundle)
 
 # read-only checks
 mise run test          # run tests
@@ -37,9 +38,10 @@ mise run fix           # biome lint + format (src/ and test/)
 mise run format-md     # prettier for markdown files
 ```
 
-Each mise task wraps the matching `npm run` script; `mise tasks ls` lists them. CI
-(`.github/workflows/card-build-and-test.yml`) runs `build`, `check:ci` (= `mise run lint`) and
-`test:coverage` (= `mise run coverage`) — run `mise run check` locally before considering work done.
+Each mise task wraps the matching `npm run` script; `mise tasks ls` lists them. CI and releases call
+mise only: the build-and-test workflow runs `mise run ci` (build, lint, coverage), the release
+workflow runs `release-validate-tag`, `release`, `release-sign` and `release-provenance`, and the
+Pages workflow runs `pages`. Dependencies install through `.github/actions/socket-firewall`.
 
 Git hooks (`.githooks/`, enabled by `mise run setup`): `pre-commit` refuses commits on `main` and
 runs `lint` when `src`, `test`, `*.md` or `package.json` is staged; `pre-push` runs `check`. Neither
@@ -66,4 +68,13 @@ tests to make them pass. </important>
   tag, not `main` — relative asset paths in README.md must resolve correctly from an old tag too.
 - Releases are read from GitHub Releases (see README release badges); the publish workflow is
 `.github/workflows/card-publish-release.yml`.
+</important>
+
+<important if="you need to record or regenerate docs/demo.gif">
+Run `mise run demo` (builds first, then runs `scripts/demo/record-demo.mjs`). Needs ffmpeg on PATH
+and `npx playwright install chromium` once. The gallery tiles load live NASA images
+(`svs.gsfc.nasa.gov`, `sdo.gsfc.nasa.gov`, `epic.gsfc.nasa.gov`), so the recorder needs network
+access; Chromium cannot authenticate to a sandbox proxy. Run the script directly with
+`--at <ISO datetime>` (and `--out <gif-path>`) and pick a time when the Moon is well above
+Chicago's horizon, otherwise the MY MOON tile is a placeholder.
 </important>

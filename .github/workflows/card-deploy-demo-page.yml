@@ -37,23 +37,7 @@ jobs:
         with:
           command: ci
 
-      - name: Set version from latest git tag
-        run: |
-          LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "v0.0.0")
-          npm pkg set version="${LATEST_TAG#v}"
-
-      - run: mise run build-prod
-
-      - name: Stage Pages artifact
-        run: |
-          # Bundle is card.js, pinned via cardBundle({ name: "card" }) in rollup.config.mjs
-          # (not the package name) — see hacs.json "filename".
-          mkdir -p _site
-          # Whole docs/ tree: index.html, images, and design-notes/*.html.
-          cp -r docs/. _site/
-          # docs/card.js is a repo symlink into dist/ — replace it with the real built bundle.
-          rm -f _site/card.js
-          cp dist/card.js _site/card.js
+      - run: mise run pages
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
 

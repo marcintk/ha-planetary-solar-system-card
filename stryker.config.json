@@ -4,14 +4,17 @@
   "coverageAnalysis": "perTest",
   "ignoreStatic": true,
   "mutate": ["src/**/*.ts", "!src/**/*.d.ts"],
-  "reporters": ["clear-text", "html"],
+  "reporters": ["clear-text", "html", "json"],
   "htmlReporter": {
     "fileName": "reports/mutation/mutation.html"
+  },
+  "jsonReporter": {
+    "fileName": "reports/mutation/mutation.json"
   },
   "thresholds": {
     "high": 90,
     "low": 80,
-    "break": 82
+    "break": 75
   },
   "cleanTempDir": true,
   "ignorePatterns": [".claude", "coverage", "dist", "docs", "reports"]

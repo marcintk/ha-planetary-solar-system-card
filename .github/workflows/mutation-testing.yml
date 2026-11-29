@@ -16,6 +16,9 @@ jobs:
   mutate:
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    permissions:
+      contents: read
+      issues: write
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -32,9 +35,19 @@ jobs:
 
       - run: mise run mutate
 
+      - name: Score in the job summary
+        if: always()
+        run: mise run --quiet mutate-summary >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: mutation-report
           path: reports/mutation/mutation.html
           retention-days: 14
+
+      - name: Open or update an issue when the run fails
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: mise run mutate-report-failure

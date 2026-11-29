@@ -2,6 +2,17 @@
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "testRunner": "vitest",
   "coverageAnalysis": "perTest",
-  "ignorePatterns": [".claude", "coverage", "dist", "docs", "floorplan", "reports"],
-  "cleanTempDir": true
+  "ignoreStatic": true,
+  "mutate": ["src/**/*.ts", "!src/**/*.d.ts"],
+  "reporters": ["clear-text", "html"],
+  "htmlReporter": {
+    "fileName": "reports/mutation/mutation.html"
+  },
+  "thresholds": {
+    "high": 90,
+    "low": 80,
+    "break": 82
+  },
+  "cleanTempDir": true,
+  "ignorePatterns": [".claude", "coverage", "dist", "docs", "reports"]
 }

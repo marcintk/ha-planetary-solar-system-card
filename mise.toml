@@ -66,6 +66,10 @@ run = [{ task = "lint" }, { task = "coverage" }]
 description = "what the build-and-test workflow runs: build, lint, coverage"
 run = [{ task = "build" }, { task = "check" }]
 
+[tasks.mutate]
+description = "mutation testing of src/ with Stryker, report in reports/mutation/ (slow; weekly in CI)"
+run = "npx stryker run"
+
 [tasks.release-validate-tag]
 description = "fail unless GITHUB_REF_NAME is a vX.Y.Z tag greater than every earlier release (pre-release tags pass)"
 run = "node scripts/release/validate-tag.mjs {{env.GITHUB_REF_NAME}}"

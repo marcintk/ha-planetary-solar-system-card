@@ -36,7 +36,7 @@
     "proseWrap": "always",
     "printWidth": 100
   },
-  "license": "ISC",
+  "license": "MIT",
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
     "@rollup/plugin-node-resolve": "^16.0.3",

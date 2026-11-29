@@ -9,7 +9,8 @@ import type { HASSConfig, Hemisphere, LocationData } from "../types.js";
 // against the card background. Interpolated linearly between neighbors (skyBackgroundForElevation)
 // rather than snapped by band name — a real sky doesn't jump hue the instant the Sun crosses
 // -6 deg, so a hard lookup read as a visible seam at each boundary.
-const SKY_ANCHORS: { elevDeg: number; rgb: readonly [number, number, number] }[] = [
+type SkyAnchor = { elevDeg: number; rgb: readonly [number, number, number] };
+const SKY_ANCHORS: readonly [SkyAnchor, ...SkyAnchor[]] = [
   { elevDeg: SUNSET_ELEVATION_DEG, rgb: [0xd0, 0xd0, 0xd0] }, // Day
   { elevDeg: -6, rgb: [0x8a, 0x61, 0x42] }, // Civil Twilight
   { elevDeg: -12, rgb: [0x3a, 0x4a, 0x6b] }, // Nautical Twilight
@@ -30,23 +31,18 @@ function toHex(channel: number): string {
 // true night — a real, physically-defined boundary (unlike the twilight steps above it), so it
 // stays a flat plateau rather than another interpolation zone.
 export function skyBackgroundForElevation(elevDeg: number): string {
-  const first = SKY_ANCHORS[0];
-  const last = SKY_ANCHORS[SKY_ANCHORS.length - 1];
-  if (elevDeg >= first.elevDeg) return rgbToHex(first.rgb);
-  if (elevDeg < last.elevDeg) return rgbToHex(NIGHT_RGB);
+  let hi = SKY_ANCHORS[0];
+  if (elevDeg >= hi.elevDeg) return rgbToHex(hi.rgb);
 
-  for (let i = 0; i < SKY_ANCHORS.length - 1; i++) {
-    const hi = SKY_ANCHORS[i];
-    const lo = SKY_ANCHORS[i + 1];
-    if (elevDeg <= hi.elevDeg && elevDeg >= lo.elevDeg) {
+  for (const lo of SKY_ANCHORS.slice(1)) {
+    if (elevDeg >= lo.elevDeg) {
       const t = (hi.elevDeg - elevDeg) / (hi.elevDeg - lo.elevDeg);
-      const rgb: [number, number, number] = [0, 1, 2].map(
-        (c) => hi.rgb[c] + t * (lo.rgb[c] - hi.rgb[c])
-      ) as [number, number, number];
-      return rgbToHex(rgb);
+      const [hiR, hiG, hiB] = hi.rgb;
+      const [loR, loG, loB] = lo.rgb;
+      return rgbToHex([hiR + t * (loR - hiR), hiG + t * (loG - hiG), hiB + t * (loB - hiB)]);
     }
+    hi = lo;
   }
-  /* v8 ignore next */
   return rgbToHex(NIGHT_RGB);
 }
 

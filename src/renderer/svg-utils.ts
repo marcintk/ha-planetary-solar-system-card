@@ -23,8 +23,8 @@ export const BODY_LABEL_ATTRS: Record<string, string | number> = {
 
 // Log-scale orbit radii so inner planets aren't squished.
 // Maps AU → pixel radius from center, leaving margin for labels.
-const _logMinAU = Math.log(PLANETS[0].au);
-const _logMaxAU = Math.log(PLANETS[PLANETS.length - 1].au);
+const _logMinAU = Math.log(Math.min(...PLANETS.map((planet) => planet.au)));
+const _logMaxAU = Math.log(Math.max(...PLANETS.map((planet) => planet.au)));
 
 export function auToRadius(au: number): number {
   const t = (Math.log(au) - _logMinAU) / (_logMaxAU - _logMinAU);

@@ -82,15 +82,18 @@ export class ImageResolver {
     for (const source of pending) {
       this._inFlight[source] = true;
     }
-    const settled = await Promise.allSettled(
-      pending.map((source) => {
+    const settled = await Promise.all(
+      pending.map(async (source) => {
         const { url, img } = SOURCES[source].debugRow;
-        return this._resolvers[source].resolve(this._debug[url], this._debug[img]);
+        const [result] = await Promise.allSettled([
+          this._resolvers[source].resolve(this._debug[url], this._debug[img]),
+        ]);
+        return { source, result };
       })
     );
-    return pending.map((source, i) => {
+    for (const { source } of settled) {
       this._inFlight[source] = false;
-      return { source, result: settled[i] };
-    });
+    }
+    return settled;
   }
 }

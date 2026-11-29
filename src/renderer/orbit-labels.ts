@@ -36,3 +36,9 @@ export const ORBIT_LABEL_AU: Record<string, { minAU: number; maxAU: number }> = 
     return [planet.name, { minAU: Math.min(d1, d2), maxAU: Math.max(d1, d2) }];
   })
 );
+
+export function orbitLabelAU(planetName: string): { minAU: number; maxAU: number } {
+  const range = ORBIT_LABEL_AU[planetName];
+  if (!range) throw new Error(`no orbit label range for ${planetName}`);
+  return range;
+}

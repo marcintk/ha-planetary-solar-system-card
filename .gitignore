@@ -25,3 +25,5 @@ reports/
 
 # Local planning notes, not for the repo
 docs/updates/
+
+_site/

@@ -1,17 +1,19 @@
+# Agent and tool workspaces
 .claude/
 !.claude/agents/
+.mcp.json
 .serena/
-.vitest/
 .work/
-node_modules/
+
+# Build, test and dependency output
 coverage/
 dist/
+node_modules/
 reports/
 .stryker-tmp/
-.env
-.mcp.json
+.vitest/
 
-# Stray shell/editor/tooling dotfiles that land in the working tree
+# Editor and shell files that land in the working tree
 .bash_profile
 .bashrc
 .gitconfig
@@ -24,8 +26,11 @@ reports/
 .zshrc
 
 # Local planning notes, not for the repo
-docs/updates/
 docs/design-notes/
+docs/updates/
 
-# GitHub Pages staging output (mise run pages)
+# Secrets
+.env
+
+# Planetary only: GitHub Pages staging output (mise run pages)
 _site/

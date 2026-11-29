@@ -17,7 +17,7 @@
     "lint:fix": "biome lint --write src/ test/",
     "check": "biome check --write src/ test/",
     "typecheck": "tsc --noEmit",
-    "check:ci": "tsc --noEmit && biome check src/ test/ && prettier --check \"**/*.md\"",
+    "check:ci": "tsc --noEmit && biome check --error-on-warnings src/ test/ && prettier --check \"**/*.md\"",
     "format:md": "prettier --write \"**/*.md\"",
     "format:md:check": "prettier --check \"**/*.md\"",
     "demo:record": "node scripts/demo/record-demo.mjs",

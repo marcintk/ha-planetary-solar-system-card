@@ -23,7 +23,8 @@
           "options": {
             "allow": ["error"]
           }
-        }
+        },
+        "noExplicitAny": "error"
       },
       "style": {
         "noNonNullAssertion": "error"

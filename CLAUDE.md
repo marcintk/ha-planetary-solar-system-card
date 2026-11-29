@@ -16,25 +16,44 @@ bundled with Rollup to `dist/card.js`, distributed via HACS.
 
 <important if="you need to run commands to build, test, lint, or generate code">
 
-| Command                 | What it does                                                           |
-| ----------------------- | ---------------------------------------------------------------------- |
-| `npm run build`         | Build `dist/card.js` via Rollup                                        |
-| `npm run dev`           | Rollup in watch mode                                                   |
-| `npm test`              | Run Vitest once                                                        |
-| `npm run test:coverage` | Run tests with coverage report                                         |
-| `npm run check`         | Biome lint + format, writes fixes                                      |
-| `npm run check:ci`      | Exact CI gate: typecheck + biome check (no writes) + prettier md check |
-| `npm run demo:record`   | Regenerate `docs/demo.gif` via Playwright                              |
+```bash
+mise install           # provision node 24 (mise.toml)
+mise run setup         # npm ci + enable git hooks, once per clone
 
-`check:ci` is what CI (`.github/workflows/card-build-and-test.yml`) runs verbatim, alongside `build`
-and `test:coverage` — run it locally before considering work done. Other granular scripts (`lint`,
-`format`, `typecheck`, etc.) exist in `package.json` if you need finer control. </important>
+mise run build         # bundle src/ → dist/card.js
+mise run build-prod    # minified build (VERSION env var stamps the bundle)
+mise run dev           # rollup watch mode
+mise run pages         # stage the GitHub Pages site in _site/ (docs/ plus the production bundle)
+mise run demo          # record docs/demo.gif (needs ffmpeg and playwright chromium)
+
+# read-only checks
+mise run test          # run tests
+mise run coverage      # run tests with the 100% coverage gate
+mise run typecheck     # tsc --noEmit
+mise run lint          # typecheck + biome check + prettier check
+mise run check         # everything CI runs: lint + coverage
+mise run ci            # what the build workflow runs: build + check
+
+# these rewrite files
+mise run fix           # biome lint + format of the whole repo
+mise run format-md     # prettier for markdown files
+```
+
+Each mise task wraps the matching `npm run` script; `mise tasks ls` lists them.
+
+Git hooks (`.githooks/`, enabled by `mise run setup`): `pre-commit` refuses commits on `main` and
+runs `lint` when a `.ts`, `.mjs`, `.js`, `.cjs`, `.json`, `.jsonc` or `.md` file is staged;
+`pre-push` runs `check`. Neither fixes anything, so after a failed commit run `mise run fix` and
+`mise run format-md`, then re-stage.
+
+`mise run ci` is what CI (`.github/workflows/card-build-and-test.yml`) runs verbatim — run it
+locally before considering work done. </important>
 
 <important if="you are writing or modifying tests, or about to report a task complete">
 
 Coverage thresholds in `vitest.config.mjs` are set to 100% (statements, branches, functions, lines)
 for `src/**/*.ts`. Any new or changed source code needs matching test coverage — run
-`npm run test:coverage` before considering work done. </important>
+`mise run coverage` before considering work done. </important>
 
 <important if="you are working on astronomy calculations (src/astronomy/) or renderer accuracy (src/renderer/), or a test in accuracy-*.test.ts is failing">
 

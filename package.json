@@ -24,6 +24,9 @@
     "demo:record": "node scripts/demo/record-demo.mjs",
     "quantify": "node \"$(node -p \"require(process.env.HOME+'/.claude/plugins/installed_plugins.json').plugins['human-factor@marcintk-plugins'][0].installPath\")/src/tools/quantify.mjs\""
   },
+  "engines": {
+    "node": "24.x"
+  },
   "keywords": [
     "home-assistant",
     "lovelace",

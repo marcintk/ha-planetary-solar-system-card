@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clickButton, dragView, setupCardTest } from "./helpers.js";
+import { clickButton, dragView, setupCardTest } from "./toolkit.js";
 
 setupCardTest();
 

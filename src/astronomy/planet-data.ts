@@ -10,7 +10,7 @@ export const SUN: CelestialBody = {
 // epoch (degrees), plus orbital periods (days).
 // Sources: NASA planetary fact sheets; eccentricity/longitudeOfPerihelion
 // from Meeus, "Astronomical Algorithms" table 5.8.1 (J2000 mean elements).
-export const PLANETS: Planet[] = [
+export const PLANETS: [Planet, Planet, Planet, Planet, Planet, Planet, Planet, Planet] = [
   {
     name: "Mercury",
     au: 0.39,

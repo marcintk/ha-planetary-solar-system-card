@@ -1,5 +1,5 @@
 # Agent and tool workspaces
-.claude/
+.claude/*
 !.claude/agents/
 .mcp.json
 .serena/

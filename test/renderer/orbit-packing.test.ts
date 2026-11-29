@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { PLANETS } from "../../src/astronomy/planet-data.js";
 import { SATURN_RING_OUTER_RADIUS } from "../../src/renderer/bodies.js";
-import { computePlanetVisualEllipse, packOrbitRadii } from "../../src/renderer/orbit-packing.js";
+import { computePlanetVisualEllipse, packOrbits } from "../../src/renderer/orbit-packing.js";
 
-describe("packOrbitRadii", () => {
+describe("packOrbits", () => {
   it("keeps every adjacent planet pair separated by at least their combined visual size", () => {
-    const radii = packOrbitRadii(PLANETS);
+    const radii = packOrbits(PLANETS).map((orbit) => orbit.radius);
     const MIN_GAP = 8;
 
     for (let i = 0; i < PLANETS.length - 1; i++) {
@@ -19,7 +19,7 @@ describe("packOrbitRadii", () => {
   });
 
   it("keeps radii non-decreasing and returns one entry per planet", () => {
-    const radii = packOrbitRadii(PLANETS);
+    const radii = packOrbits(PLANETS).map((orbit) => orbit.radius);
     expect(radii).toHaveLength(PLANETS.length);
     for (let i = 1; i < radii.length; i++) {
       expect(radii[i]).toBeGreaterThanOrEqual(radii[i - 1]);
@@ -27,7 +27,7 @@ describe("packOrbitRadii", () => {
   });
 
   it("leaves already-spaced planets (e.g. Mercury) at their natural log-scale radius", () => {
-    const radii = packOrbitRadii(PLANETS);
+    const radii = packOrbits(PLANETS).map((orbit) => orbit.radius);
     // Mercury is first and has no inward neighbor pushing it out.
     expect(radii[0]).toBeCloseTo(40, 1);
   });

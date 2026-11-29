@@ -27,8 +27,8 @@ import { computeCometVisualEllipse, renderCometBody, renderCometOrbit } from "./
 import { type LabelTarget, renderDynamicLabels } from "./labels.js";
 import { renderDayNightSplit, renderObserverNeedle } from "./observer.js";
 import { MARKER_GROUP_ID, renderOffscreenMarkers } from "./offscreen-markers.js";
-import { ORBIT_LABEL_AU } from "./orbit-labels.js";
-import { computePlanetVisualEllipse, packOrbitRadii } from "./orbit-packing.js";
+import { orbitLabelAU } from "./orbit-labels.js";
+import { computePlanetVisualEllipse, packOrbits } from "./orbit-packing.js";
 import { renderSeasonOverlay } from "./seasons.js";
 import {
   auToRadius,
@@ -70,20 +70,22 @@ export function renderSolarSystem(
   // Moon's orbit against Earth's neighbors (#62). Pack them with a minimum
   // gap up front; every orbit/body position below uses this table instead
   // of calling auToRadius directly.
-  const orbitRadii = packOrbitRadii(PLANETS);
-  const EARTH_INDEX = PLANETS.indexOf(EARTH);
+  const orbits = packOrbits(PLANETS);
 
   // Elliptical (Keplerian) orbit geometry in pixel space, one per planet.
-  // packedOffset carries packOrbitRadii's anti-crowding push-out into the
+  // packedOffset carries packOrbits's anti-crowding push-out into the
   // ellipse so the marker (drawn from the same ellipse) never drifts off
   // the ring (#94).
-  const planetEllipses = PLANETS.map((planet, i) => {
-    const packedOffset = orbitRadii[i] - auToRadius(planet.au);
-    return computePlanetVisualEllipse(planet, packedOffset);
-  });
+  const planetOrbits = orbits.map(({ planet, radius }) => ({
+    planet,
+    ellipse: computePlanetVisualEllipse(planet, radius - auToRadius(planet.au)),
+  }));
 
   // Day/night split (rendered first, behind everything)
-  const earthRadius = orbitRadii[EARTH_INDEX];
+  let earthRadius = 0;
+  for (const { planet, radius } of orbits) {
+    if (planet === EARTH) earthRadius = radius;
+  }
   const observerAngle = renderDayNightSplit(
     svg,
     earthRadius,
@@ -97,9 +99,9 @@ export function renderSolarSystem(
   renderSeasonOverlay(svg, hemisphere, colors, eclipticViewDirection);
 
   // Draw orbits (planets then comets, so all orbits are behind bodies)
-  planetEllipses.forEach((ellipse, i) => {
-    renderOrbit(svg, ellipse, eclipticViewDirection, ORBIT_LABEL_AU[PLANETS[i].name]);
-  });
+  for (const { planet, ellipse } of planetOrbits) {
+    renderOrbit(svg, ellipse, eclipticViewDirection, orbitLabelAU(planet.name));
+  }
   for (const comet of COMETS) {
     renderCometOrbit(svg, comet, eclipticViewDirection);
   }
@@ -114,9 +116,9 @@ export function renderSolarSystem(
   let earthX = CENTER;
   let earthY = CENTER;
 
-  PLANETS.forEach((planet, i) => {
+  for (const { planet, ellipse } of planetOrbits) {
     const { angle, trueAnomaly } = calculatePlanetOrbit(planet, date);
-    const { aPx, ePx } = planetEllipses[i];
+    const { aPx, ePx } = ellipse;
     const { x, y } = polarFromFocus(aPx, ePx, trueAnomaly, angle, eclipticViewDirection);
     if (planet.name === EARTH.name) {
       earthX = x;
@@ -130,7 +132,7 @@ export function renderSolarSystem(
       renderBody(svg, x, y, planet, false, shade);
       planetLabels.push({ name: planet.name, x, y, radius: planet.size });
     }
-  });
+  }
 
   // Draw comets using visual ellipse for pixel positioning
   for (const comet of COMETS) {

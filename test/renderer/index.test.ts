@@ -14,7 +14,7 @@ import {
   CONE_NIGHT,
   calculateObserverAngle,
 } from "../../src/renderer/observer.js";
-import { computePlanetVisualEllipse, packOrbitRadii } from "../../src/renderer/orbit-packing.js";
+import { computePlanetVisualEllipse, packOrbits } from "../../src/renderer/orbit-packing.js";
 import { auToRadius, radiusFromAU, CENTER as SVG_CENTER } from "../../src/renderer/svg-utils.js";
 
 function renderInto(container, date) {
@@ -894,7 +894,7 @@ describe("renderSolarSystem ecliptic_view", () => {
     const earth = PLANETS.find((p) => p.name === "Earth");
     const earthIndex = PLANETS.indexOf(earth);
     const { angle, trueAnomaly } = calculatePlanetOrbit(earth, DATE);
-    const packedOffset = packOrbitRadii(PLANETS)[earthIndex] - auToRadius(earth.au);
+    const packedOffset = packOrbits(PLANETS)[earthIndex].radius - auToRadius(earth.au);
     const { aPx, ePx } = computePlanetVisualEllipse(earth, packedOffset);
     const radius = (aPx * (1 - ePx * ePx)) / (1 + ePx * Math.cos(trueAnomaly));
     const { positions } = renderSolarSystem(DATE, "north", null, {}, false);

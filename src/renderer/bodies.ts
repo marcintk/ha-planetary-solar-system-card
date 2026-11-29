@@ -40,11 +40,10 @@ const shadeFill = (color: string): Record<string, string | number> => ({
  * if bad colour data is introduced.
  */
 export function normalizeHex(color: string): string {
-  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color);
-  if (!m) {
+  if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color)) {
     throw new Error(`expected an #rgb or #rrggbb colour, got ${JSON.stringify(color)}`);
   }
-  const h = m[1].toLowerCase();
+  const h = color.slice(1).toLowerCase();
   return `#${h.length === 3 ? h.replace(/./g, (c) => c + c) : h}`;
 }
 
@@ -182,7 +181,7 @@ export function verticalAxisIntersections(
   const cosVal = Math.max(-1, Math.min(1, (CENTER - e) / radius));
   const delta = Math.acos(cosVal);
 
-  const points = [phi + delta, phi - delta].map((t) => {
+  const pointAt = (t: number): VerticalAxisIntersection => {
     const localX = rx * Math.cos(t);
     const localY = ry * Math.sin(t);
     return {
@@ -190,8 +189,10 @@ export function verticalAxisIntersections(
       y: b * localX + d * localY + f,
       eccentricAnomaly: t,
     };
-  });
-  return points[0].y <= points[1].y ? [points[0], points[1]] : [points[1], points[0]];
+  };
+  const first = pointAt(phi + delta);
+  const second = pointAt(phi - delta);
+  return first.y <= second.y ? [first, second] : [second, first];
 }
 
 export function renderOrbit(

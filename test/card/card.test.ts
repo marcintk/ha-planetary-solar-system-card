@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SolarViewCard } from "../../src/card/card.js";
-import { createAndMount, setupCardTest } from "./helpers.js";
+import { createAndMount, setupCardTest } from "./toolkit.js";
 
 setupCardTest();
 

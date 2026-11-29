@@ -2,6 +2,12 @@
   "name": "ha-planetary-solar-system-card",
   "version": "0.0.0-dev",
   "description": "Home Assistant custom Lovelace card displaying a planetary solar system visualization",
+  "keywords": [
+    "home-assistant",
+    "lovelace",
+    "solar-system"
+  ],
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
@@ -27,16 +33,10 @@
   "engines": {
     "node": "26.x"
   },
-  "keywords": [
-    "home-assistant",
-    "lovelace",
-    "solar-system"
-  ],
   "prettier": {
     "proseWrap": "always",
     "printWidth": 100
   },
-  "license": "MIT",
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
     "@rollup/plugin-node-resolve": "^16.0.3",
@@ -44,6 +44,7 @@
     "@rollup/plugin-typescript": "^12.3.1",
     "@stryker-mutator/core": "^10.1.1",
     "@stryker-mutator/vitest-runner": "^10.1.1",
+    "@types/node": "^26.6.10",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.0.1",
     "playwright": "^1.65.1",
@@ -57,7 +58,7 @@
     "lit": "^3.3.3"
   },
   "overrides": {
-    "minimatch": "^11.0.1",
-    "qs": "^6.16.1"
+    "qs": "^6.16.1",
+    "minimatch": "^11.0.1"
   }
 }

@@ -159,15 +159,16 @@ export class GalleryController {
   // "slide" where only the source the rotation currently sits on is shown.
   get displaySources(): ImageSource[] {
     if (this._mode !== "slide") return this._sources;
-    return this._availableSlideIndices(0)
+    return this._availableSlides(0)
       .slice(0, 1)
-      .map((index) => this._sources[index]);
+      .map(({ source }) => source);
   }
 
-  private _availableSlideIndices(firstOffset: number): number[] {
-    return this._sources
-      .map((_, step) => (this._slideIndex + firstOffset + step) % this._sources.length)
-      .filter((index) => !this._availability.isUnavailable(this._sources[index]));
+  private _availableSlides(firstOffset: number): { index: number; source: ImageSource }[] {
+    const start = (this._slideIndex + firstOffset) % this._sources.length;
+    return [...this._sources.slice(start), ...this._sources.slice(0, start)]
+      .map((source, step) => ({ index: (start + step) % this._sources.length, source }))
+      .filter(({ source }) => !this._availability.isUnavailable(source));
   }
 
   // position defaults to "overlay" (the strip must hide there, since it floats over the
@@ -315,7 +316,7 @@ export class GalleryController {
   // <img> may show the previous bitmap for a frame while the new one decodes — cosmetic, not
   // worth a pre-decode step.
   private _advanceSlide(): void {
-    [this._slideIndex] = [...this._availableSlideIndices(1), this._slideIndex];
+    [this._slideIndex] = [...this._availableSlides(1).map(({ index }) => index), this._slideIndex];
     this._onChange();
   }
 

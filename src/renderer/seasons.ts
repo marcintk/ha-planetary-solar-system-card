@@ -53,7 +53,8 @@ export function renderSeasonOverlay(
   //   North ecliptic: A=Spring  B=Summer  C=Autumn  D=Winter
   //   South normal:   A=Summer  B=Spring  C=Winter  D=Autumn
   //   South ecliptic: A=Autumn  B=Winter  C=Spring  D=Summer
-  const NAME_SLOTS = {
+  type SeasonNames = [string, string, string, string];
+  const NAME_SLOTS: Record<"north" | "south", Record<"normal" | "ecliptic", SeasonNames>> = {
     north: {
       normal: ["Winter", "Autumn", "Summer", "Spring"],
       ecliptic: ["Spring", "Summer", "Autumn", "Winter"],

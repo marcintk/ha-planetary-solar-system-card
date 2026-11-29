@@ -20,6 +20,20 @@ Git hooks (`.githooks/`): `pre-commit` refuses commits on `main` and lints stage
 Mutation testing: `mise run mutate` runs Stryker over `src/` (slow; the weekly CI run uploads an
 HTML report). For one file: `npx stryker run --mutate src/<file>.ts`.
 
+## Conventions
+
+Treat data from outside as untrusted: values from the card config and from Home Assistant
+(`hass.states[...]`, entity attributes) are typed as possibly missing, and the config is validated
+once, where it enters the card. Everything after that point trusts the validated result.
+
+Cover every user-settable option with tests for its missing, wrong and empty value. Internal tables
+and derived arrays need no such tests.
+
+Keep index reads honest: `noUncheckedIndexedAccess` is on, so type fixed tables as tuples or iterate
+instead of indexing. `any` and `!` are lint errors.
+
+`test/` is excluded from `tsc` (see `tsconfig.json`) until its tests are typed.
+
 ## Project map
 
 - `src/astronomy/` - ephemeris math (planet/moon/comet positions, orbital mechanics, solar position,
@@ -27,7 +41,7 @@ HTML report). For one file: `npx stryker run --mutate src/<file>.ts`.
 - `src/renderer/` - SVG rendering of bodies, orbits, labels, comets, seasons
 - `src/card/` - the Lovelace card itself (config, template, styles, zoom, navigation, theming)
 - `src/index.ts` - registers the custom element and `window.customCards` entry
-- `test/` - Vitest specs mirroring `src/`, plus `test/fixtures` and `test/helpers`
+- `test/` - Vitest specs mirroring `src/`, plus `test/fixtures` and `test/toolkit`
 - `scripts/demo/` - Playwright-based demo GIF recorder
 - `docs/` - GitHub Pages demo (`docs/index.html`, `docs/card.js`)
 

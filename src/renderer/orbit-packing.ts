@@ -20,8 +20,8 @@ function effectiveSize(planet: Planet): number {
  * Sweep outward from the Sun, pushing each planet's radius out just enough
  * to keep a minimum gap from its inward neighbor.
  */
-export function packOrbitRadii(planets: readonly Planet[]): number[] {
-  const radii: number[] = [];
+export function packOrbits(planets: readonly Planet[]): { planet: Planet; radius: number }[] {
+  const orbits: { planet: Planet; radius: number }[] = [];
   let prevRadius = Number.NEGATIVE_INFINITY;
   let prevSize = 0;
 
@@ -30,17 +30,17 @@ export function packOrbitRadii(planets: readonly Planet[]): number[] {
     const size = effectiveSize(planet);
     const minAllowed = prevRadius + prevSize + size + MIN_GAP;
     const radius = Math.max(natural, minAllowed);
-    radii.push(radius);
+    orbits.push({ planet, radius });
     prevRadius = radius;
     prevSize = size;
   }
 
-  return radii;
+  return orbits;
 }
 
 /**
  * Compute a planet's visual orbit ellipse in pixel space, given the packed
- * radius offset (packedRadius - auToRadius(planet.au)) that packOrbitRadii
+ * radius offset (packedRadius - auToRadius(planet.au)) that packOrbits
  * applied to keep it clear of its neighbors. The offset is added uniformly
  * to perihelion/aphelion so the drawn ellipse and the packed circular radii
  * agree at the semi-major axis, and the marker (positioned from the same

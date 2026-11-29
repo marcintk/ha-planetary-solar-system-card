@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EPIC_BASE_URL } from "../../src/card/gallery/source-resolver-dscovr-earth.js";
-import { clickButton, createAndMount, setupCardTest } from "./helpers.js";
+import { clickButton, createAndMount, setupCardTest } from "./toolkit.js";
 
 setupCardTest();
 

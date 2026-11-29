@@ -7,7 +7,7 @@ import {
   getSvgViewBox,
   parseViewBox,
   setupCardTest,
-} from "./helpers.js";
+} from "./toolkit.js";
 
 setupCardTest();
 

@@ -9,7 +9,7 @@ import {
 } from "../../src/renderer/observer.js";
 import { SVG_NS } from "../../src/renderer/svg-utils.js";
 import { DATES, MATRIX, SITES, TWILIGHT_THRESHOLDS } from "../fixtures/observer-matrix.js";
-import { findThresholdCrossings } from "../helpers/sky.js";
+import { findThresholdCrossings } from "../toolkit/sky.js";
 
 /**
  * Twilight / day-night geometry across the shared site × date matrix.

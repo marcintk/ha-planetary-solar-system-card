@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatDate } from "../../src/card/relative-time.js";
-import { createAndMount, setupCardTest } from "./helpers.js";
+import { createAndMount, setupCardTest } from "./toolkit.js";
 
 setupCardTest();
 

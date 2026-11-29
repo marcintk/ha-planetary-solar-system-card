@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cardStyles } from "../src/card/card-styles.js";
 import { buildStatusBar } from "../src/card/card-template.js";
 import { renderSolarSystem } from "../src/renderer/index.js";
-import { snapHtml } from "./test-utils.js";
+import { snapHtml } from "./toolkit.js";
 
 function doc(result: TemplateResult): string {
   const div = document.createElement("div");

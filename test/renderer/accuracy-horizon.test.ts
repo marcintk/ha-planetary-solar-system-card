@@ -22,7 +22,7 @@ import {
   localRateDegPerMin,
   MINUTE,
   secondsOutsidePrintedMinute,
-} from "../helpers/sky.js";
+} from "../toolkit/sky.js";
 
 /**
  * The end-to-end "does the horizon the card *draws* agree with where the Sun and Moon actually

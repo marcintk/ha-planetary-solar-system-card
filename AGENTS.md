@@ -41,7 +41,7 @@ instead of indexing. `any` and `!` are lint errors.
 - `src/renderer/` - SVG rendering of bodies, orbits, labels, comets, seasons
 - `src/card/` - the Lovelace card itself (config, template, styles, zoom, navigation, theming)
 - `src/index.ts` - registers the custom element and `window.customCards` entry
-- `test/` - Vitest specs mirroring `src/`, plus `test/fixtures` and `test/helpers`
+- `test/` - Vitest specs mirroring `src/`, plus `test/fixtures` and `test/toolkit`
 - `scripts/demo/` - Playwright-based demo GIF recorder
 - `docs/` - GitHub Pages demo (`docs/index.html`, `docs/card.js`)
 

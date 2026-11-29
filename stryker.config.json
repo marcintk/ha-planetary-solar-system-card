@@ -14,7 +14,7 @@
   "thresholds": {
     "high": 90,
     "low": 80,
-    "break": 75
+    "break": 80
   },
   "cleanTempDir": true,
   "ignorePatterns": [".claude", "coverage", "dist", "docs", "reports"]

@@ -26,7 +26,6 @@ reports/
 .zshrc
 
 # Local planning notes, not for the repo
-docs/design-notes/
 docs/updates/
 
 # Secrets

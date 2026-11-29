@@ -20,6 +20,19 @@ Git hooks (`.githooks/`): `pre-commit` refuses commits on `main` and lints stage
 Mutation testing: `mise run mutate` runs Stryker over `src/` (slow; the weekly CI run uploads an
 HTML report). For one file: `npx stryker run --mutate src/<file>.ts`.
 
+## Tests
+
+- `test/unit/` mirrors `src/` (same subfolders), one file per source file, run in-process, may reach
+  into private fields. `card.*.test.ts` files split the card's tests by topic;
+  `test/repo-rules.test.ts` lists the files that have no source file of their own.
+- `test/integration/` drives the card only through the registered element
+  (`ha-planetary-solar-system-card`): `createElement`, `setConfig`, attach/detach, `getCardSize`,
+  `getStubConfig`, and assertions on `shadowRoot`. No private fields, no imports from `src/` other
+  than `index`. `test/repo-rules.test.ts` enforces this and the git hook wiring.
+- `test/toolkit/` holds the shared helpers (`snap.ts`, `card.ts`, `sky.ts`) and the
+  `observer-matrix.ts` fixture.
+- Moving the private-field `card.*.test.ts` files through the DOM is still to do.
+
 ## Conventions
 
 Treat data from outside as untrusted: values from the card config and from Home Assistant
@@ -41,7 +54,8 @@ instead of indexing. `any` and `!` are lint errors.
 - `src/renderer/` - SVG rendering of bodies, orbits, labels, comets, seasons
 - `src/card/` - the Lovelace card itself (config, template, styles, zoom, navigation, theming)
 - `src/index.ts` - registers the custom element and `window.customCards` entry
-- `test/` - Vitest specs mirroring `src/`, plus `test/fixtures` and `test/toolkit`
+- `test/` - Vitest specs: `unit/` mirrors `src/`, `integration/` drives the public element,
+  `toolkit/` holds shared helpers and fixtures (see Tests)
 - `scripts/demo/` - Playwright-based demo GIF recorder
 - `docs/` - GitHub Pages demo (`docs/index.html`, `docs/card.js`)
 

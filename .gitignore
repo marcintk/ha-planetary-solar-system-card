@@ -1,11 +1,15 @@
-.env
-.mcp.json
+.claude/
+!.claude/agents/
+.serena/
+.vitest/
+.work/
 node_modules/
 coverage/
 dist/
-.serena/
-.claude/
-docs/design-notes/.work/
+reports/
+.stryker-tmp/
+.env
+.mcp.json
 
 # Stray shell/editor/tooling dotfiles that land in the working tree
 .bash_profile
@@ -19,11 +23,8 @@ docs/design-notes/.work/
 .zprofile
 .zshrc
 
-# Stryker mutation testing output
-.stryker-tmp/
-reports/
-
 # Local planning notes, not for the repo
 docs/updates/
 
+# GitHub Pages staging output (mise run pages)
 _site/

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 // Drives record-harness.html — a standalone dark-theme, 4-source-gallery rig, NOT the
 // committed docs/index.html demo page — over Chromium, sampling real screenshots at fixed
 // intervals so the card's own transitions (zoom animator, replay flourish) read as continuous
@@ -15,12 +16,12 @@
 // Usage: node scripts/demo/record-demo.mjs [--out <gif-path>] [--at <ISO datetime>]
 // Prereqs: npm run build:prod (docs/card.js must be current), ffmpeg on PATH.
 
-import { chromium } from "playwright";
-import http from "node:http";
-import { createReadStream, existsSync, mkdtempSync, rmSync } from "node:fs";
-import { extname, join } from "node:path";
-import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
+import { createReadStream, existsSync, mkdtempSync, rmSync } from "node:fs";
+import http from "node:http";
+import { tmpdir } from "node:os";
+import { extname, join } from "node:path";
+import { chromium } from "playwright";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 const HARNESS_URL_PATH = "/scripts/demo/record-harness.html";
@@ -58,7 +59,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function makeDriver(page, framesDir, clip) {
   let frame = 0;
   const shoot = async () => {
-    await page.screenshot({ path: join(framesDir, `f${String(frame++).padStart(4, "0")}.png`), clip });
+    await page.screenshot({
+      path: join(framesDir, `f${String(frame++).padStart(4, "0")}.png`),
+      clip,
+    });
   };
   const hold = async (n) => {
     for (let i = 0; i < n; i++) await shoot();
@@ -103,7 +107,9 @@ async function runScenario(page, d) {
       await sleep(500);
     }
     const { total, loaded } = await thumbState();
-    throw new Error(`gallery thumbnails never finished loading (${label}): ${loaded}/${total} after 60s`);
+    throw new Error(
+      `gallery thumbnails never finished loading (${label}): ${loaded}/${total} after 60s`
+    );
   };
 
   await d.clickSel('[data-action="gallery"]');
@@ -175,7 +181,9 @@ async function main() {
     }
     await sleep(2000);
 
-    const box = await page.evaluate(() => document.getElementById("wrap").getBoundingClientRect().toJSON());
+    const box = await page.evaluate(() =>
+      document.getElementById("wrap").getBoundingClientRect().toJSON()
+    );
     clip = {
       x: Math.round(box.x),
       y: Math.round(box.y),
@@ -195,18 +203,29 @@ async function main() {
 
   const palettePath = join(framesDir, "palette.png");
   execFileSync("ffmpeg", [
-    "-y", "-loglevel", "error",
-    "-framerate", String(FPS),
-    "-i", join(framesDir, "f%04d.png"),
-    "-vf", `scale=${OUT_WIDTH}:-2:flags=lanczos,palettegen=max_colors=96:stats_mode=diff`,
+    "-y",
+    "-loglevel",
+    "error",
+    "-framerate",
+    String(FPS),
+    "-i",
+    join(framesDir, "f%04d.png"),
+    "-vf",
+    `scale=${OUT_WIDTH}:-2:flags=lanczos,palettegen=max_colors=96:stats_mode=diff`,
     palettePath,
   ]);
   execFileSync("ffmpeg", [
-    "-y", "-loglevel", "error",
-    "-framerate", String(FPS),
-    "-i", join(framesDir, "f%04d.png"),
-    "-i", palettePath,
-    "-lavfi", `scale=${OUT_WIDTH}:-2:flags=lanczos[s];[s][1:v]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`,
+    "-y",
+    "-loglevel",
+    "error",
+    "-framerate",
+    String(FPS),
+    "-i",
+    join(framesDir, "f%04d.png"),
+    "-i",
+    palettePath,
+    "-lavfi",
+    `scale=${OUT_WIDTH}:-2:flags=lanczos[s];[s][1:v]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`,
     outPath,
   ]);
 

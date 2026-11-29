@@ -66,13 +66,6 @@ function stubArchivePublishedUpTo(newestSlotIso: string) {
   return stubArchive((slot) => slot <= newest);
 }
 
-// This one test reports rather than merely asserts: its probe-by-probe trace is what a human
-// reads when tuning the search strategy, so the output is the deliverable, not debug residue.
-// Run it with `npx vitest run test/card/gallery/source-resolver-sdo-sun.test.ts -t "optimal
-// number of probes" --disableConsoleIntercept` to see it.
-// biome-ignore lint/suspicious/noConsole: see above — deliberate, and confined to this helper.
-const print = (line: string) => console.log(line);
-
 // The real publish rule rather than a flat cutoff: SDO posts a :15/:45 slot 25 minutes after
 // capture and a :00/:30 slot 30 minutes after (measured in #148, zero jitter). Existence is
 // therefore a function of the mocked clock, so the same stub serves a whole run of ticks.
@@ -590,7 +583,7 @@ describe("source-resolver-sdo-sun", () => {
       ["30 days", 30 * 24 * 60],
     ] as const)(
       "stays within the optimal probe budget — newest frame %s old",
-      async (label, gapMinutes) => {
+      async (_label, gapMinutes) => {
         vi.spyOn(Date, "now").mockReturnValue(NOW);
         const newestSlot =
           Math.floor((NOW - gapMinutes * 60000) / SUN_CACHE_TTL_MS) * SUN_CACHE_TTL_MS;
@@ -609,10 +602,6 @@ describe("source-resolver-sdo-sun", () => {
         // and the theoretical floor collapses to that one guess.
         const gapSlots = (archive.probes[0].slot - newestSlot) / SUN_CACHE_TTL_MS;
         const optimal = gapSlots <= 0 ? 1 : 1 + 2 * Math.ceil(Math.log2(gapSlots + 1));
-        print(
-          `\n${label}: gap ${Math.max(gapSlots, 0)} slots (${(Math.max(gapSlots, 0) * 15) / 60}h), ` +
-            `spent ${archive.calls}, optimal ${optimal}`
-        );
         expect(archive.calls).toBeLessThanOrEqual(optimal);
 
         if (gapSlots > 0) {
@@ -647,49 +636,28 @@ describe("source-resolver-sdo-sun", () => {
       expect(image.date.toISOString()).toBe(NEWEST_PUBLISHED);
     });
 
-    // Prints every probe the search spends, and asserts the count against the theoretical
-    // optimum rather than against a number someone once observed.
+    // Asserts the probe count against the theoretical optimum rather than against a number
+    // someone once observed.
     //
     // Finding the boundary of a published range at an unknown distance d slots is exponential
     // search: gallop out doubling the reach to bracket d, then bisect the bracket. Both halves
     // are ceil(log2(d+1)) probes, so 2*ceil(log2(d+1)) is the optimum, and one more for the
     // fresh guess that discovers the gap exists at all. No strategy does better without
     // knowing d in advance, which is exactly what the missing CORS header denies us.
-    it("finds the frame within the optimal number of probes, and reports each one", async () => {
+    it("finds the frame within the optimal number of probes", async () => {
       const archive = stubArchivePublishedUpTo(NEWEST_PUBLISHED);
       const newest = Date.parse(NEWEST_PUBLISHED);
       const resolver = new SdoSunResolver(cache);
       const debug = emptyDebugAccumulator();
-      const hhmm = (t: number) => new Date(t).toISOString().slice(11, 16);
-
-      const report = (label: string, now: number, from: number) => {
-        const probes = archive.probes.slice(from);
-        print(`\n${label} — now ${hhmm(now)} UTC, newest frame on archive ${hhmm(newest)}`);
-        for (const [i, { slot, ok }] of probes.entries()) {
-          const age = Math.round((now - slot) / 60000);
-          const off = Math.round((slot - newest) / 60000);
-          const verdict = ok ? "200 exists" : "404 not published";
-          const gap = off === 0 ? "on target" : off > 0 ? `${off}m too new` : `${-off}m too old`;
-          print(
-            `  probe ${String(i + 1).padStart(2)}  ask ${hhmm(slot)}  ` +
-              `age ${String(age).padStart(4)}m  ${verdict.padEnd(18)} ${gap}`
-          );
-        }
-        return probes;
-      };
 
       // Cold start, mid-stall: nothing confirmed yet, so the gap has to be discovered.
       let now = Date.parse("2026-08-21T20:37:00.000Z");
       vi.spyOn(Date, "now").mockReturnValue(now);
       const image = await resolver.resolve(debug, debug);
-      const cold = report("COLD START", now, 0);
+      const cold = archive.probes.slice(0);
 
       const gapSlots = (cold[0].slot - newest) / SUN_CACHE_TTL_MS;
       const optimal = 1 + 2 * Math.ceil(Math.log2(gapSlots + 1));
-      print(
-        `\n  gap ${gapSlots} slots (${(gapSlots * 15) / 60}h)  ` +
-          `spent ${cold.length}  optimal ${optimal}`
-      );
 
       expect(image.date.toISOString()).toBe(NEWEST_PUBLISHED); // landed on the newest that exists
       expect(cold.length).toBeLessThanOrEqual(optimal);
@@ -704,12 +672,11 @@ describe("source-resolver-sdo-sun", () => {
         vi.spyOn(Date, "now").mockReturnValue(now);
         const before = archive.probes.length;
         const held = await resolver.resolve(debug, debug);
-        const spent = report(`TICK ${tick}`, now, before);
+        const spent = archive.probes.slice(before);
         steadyTotal += spent.length;
         expect(held.date.toISOString()).toBe(NEWEST_PUBLISHED);
         expect(spent.length).toBe(2);
       }
-      print(`\n  3 stalled ticks cost ${steadyTotal} probes total\n`);
       expect(steadyTotal).toBe(6);
     });
 
@@ -717,7 +684,6 @@ describe("source-resolver-sdo-sun", () => {
     // everything it owed, and we ask what it then costs to stay current, and how fresh the
     // frame on screen actually is against the freshest one that physically exists.
     it("catches up when the feed restarts, then holds current for one probe a tick", async () => {
-      const hhmm = (t: number) => new Date(t).toISOString().slice(11, 16);
       const resolver = new SdoSunResolver(cache);
       const debug = emptyDebugAccumulator();
 
@@ -732,8 +698,6 @@ describe("source-resolver-sdo-sun", () => {
       const archive = stubArchiveWithRealPublishLag();
       let worstStaleness = 0;
 
-      print("\nRECOVERY AND STEADY STATE — archive now publishing normally");
-      print("  tick  now     probes  frame shown  age   best possible  behind");
       for (let tick = 1; tick <= 6; tick++) {
         now += 15 * 60000;
         vi.spyOn(Date, "now").mockReturnValue(now);
@@ -744,15 +708,6 @@ describe("source-resolver-sdo-sun", () => {
         const best = newestPublishedAt(now);
         const behind = (best - image.date.getTime()) / 60000;
         worstStaleness = Math.max(worstStaleness, behind);
-        print(
-          `  ${String(tick).padStart(4)}  ${hhmm(now)}   ${String(spent).padStart(5)}  ` +
-            `${hhmm(image.date.getTime())}        ${String(
-              Math.round((now - image.date.getTime()) / 60000)
-            ).padStart(3)}m  ${hhmm(best)} (${String(Math.round((now - best) / 60000)).padStart(
-              2
-            )}m)      ${behind === 0 ? "current" : `${behind}m`}`
-        );
-
         if (tick === 1) {
           // One tick to cross the whole eight-hour debt, not one slot per tick.
           expect(spent).toBeLessThanOrEqual(11);
@@ -767,7 +722,6 @@ describe("source-resolver-sdo-sun", () => {
       // The floor is physics, not strategy: nothing published sooner than 25 minutes after
       // capture can be fetched, and a 30-minute buffer rounds that to the slot grid — so the
       // card can trail the best-possible frame by at most one slot, never more.
-      print(`\n  worst staleness against the best any client could do: ${worstStaleness}m\n`);
       expect(worstStaleness).toBeLessThanOrEqual(15);
     });
 
@@ -777,13 +731,9 @@ describe("source-resolver-sdo-sun", () => {
     it("never trails the freshest published frame by more than one slot, at any phase", async () => {
       const archive = stubArchiveWithRealPublishLag();
       const debug = emptyDebugAccumulator();
-      const hhmm = (t: number) => new Date(t).toISOString().slice(11, 16);
-
       const start = Date.parse("2026-08-21T22:00:00.000Z");
       let behindMinutes = 0;
-      let bestAge = Number.POSITIVE_INFINITY;
       let worstAge = 0;
-      const windows: string[] = [];
 
       for (let minute = 0; minute < 60; minute++) {
         const now = start + minute * 60000;
@@ -796,20 +746,9 @@ describe("source-resolver-sdo-sun", () => {
         const best = newestPublishedAt(now);
         const behind = (best - image.date.getTime()) / 60000;
         const age = (now - image.date.getTime()) / 60000;
-        bestAge = Math.min(bestAge, age);
         worstAge = Math.max(worstAge, age);
-        if (behind > 0) {
-          behindMinutes++;
-          windows.push(`${hhmm(now)} shows ${hhmm(image.date.getTime())}, ${hhmm(best)} was up`);
-        }
+        if (behind > 0) behindMinutes++;
       }
-
-      print("\nFRESHNESS SWEEP — every minute of 22:00-23:00, one probe each");
-      print(`  frame age on screen: ${bestAge}-${worstAge} minutes`);
-      print(`  physical floor (SDO publishes at capture +25): 25 minutes`);
-      print(`  minutes trailing the freshest frame: ${behindMinutes} of 60`);
-      for (const w of windows) print(`    ${w}`);
-      print("");
 
       expect(worstAge).toBeLessThanOrEqual(45); // never worse than the buffer plus one slot
       expect(behindMinutes).toBeLessThanOrEqual(15); // and only inside the publish-lag windows

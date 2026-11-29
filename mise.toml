@@ -1,0 +1,108 @@
+[tools]
+node = "24"
+
+[env]
+_.path = ["{{config_root}}/node_modules/.bin"]
+
+[tasks.install]
+description = "install npm dependencies exactly as locked"
+run = "npm ci"
+
+[tasks.build]
+description = "bundle src/ into dist/card.js"
+run = "npm run build"
+
+[tasks.build-prod]
+description = "minified build (VERSION env var stamps the bundle)"
+run = "npm run build:prod"
+
+[tasks.dev]
+description = "rollup watch mode"
+run = "npm run dev"
+
+[tasks.test]
+description = "run tests"
+run = "npm test"
+
+[tasks.coverage]
+description = "run tests with the 100% coverage gate"
+run = "npm run test:coverage"
+
+[tasks.typecheck]
+description = "tsc --noEmit"
+run = "npm run typecheck"
+
+[tasks.fix]
+description = "biome lint + format of the whole repo, auto-fix"
+run = "npm run check"
+
+[tasks.format-md]
+description = "prettier for markdown files"
+run = "npm run format:md"
+
+[tasks.lint]
+description = "typecheck + biome check + prettier check (no auto-fix)"
+run = "npm run check:ci"
+
+[tasks.not-main]
+description = "refuse to commit on main"
+run = '''
+test "$(git branch --show-current)" != main || { echo "Commit on a feature branch, not main." >&2; exit 1; }
+'''
+
+[tasks.lint-staged]
+description = "lint only when a file biome or prettier checks is staged"
+run = "git diff --cached --quiet -- '*.ts' '*.mjs' '*.js' '*.cjs' '*.json' '*.jsonc' '*.md' || mise run lint"
+
+[tasks.pre-commit]
+description = "what the pre-commit hook runs"
+run = [{ task = "not-main" }, { task = "lint-staged" }]
+
+[tasks.check]
+description = "everything CI runs: lint, then coverage"
+run = [{ task = "lint" }, { task = "coverage" }]
+
+[tasks.ci]
+description = "what the build-and-test workflow runs: build, lint, coverage"
+run = [{ task = "build" }, { task = "check" }]
+
+[tasks.release-validate-tag]
+description = "fail unless GITHUB_REF_NAME is a vX.Y.Z tag greater than every earlier release (pre-release tags pass)"
+run = "node scripts/release/validate-tag.mjs {{env.GITHUB_REF_NAME}}"
+
+[tasks.release]
+description = "what the release workflow runs: lint, coverage, then the production bundle stamped from GITHUB_REF_NAME"
+env = { VERSION = "{{env.GITHUB_REF_NAME | trim_start_matches(pat='v')}}" }
+run = [{ task = "check" }, { task = "build-prod" }]
+
+[tasks.pages]
+description = "stage the GitHub Pages site in _site/: docs/ plus the production bundle stamped with the latest git tag"
+env = { VERSION = "{{exec(command='git describe --tags --abbrev=0 || echo v0.0.0') | trim | trim_start_matches(pat='v')}}" }
+run = [
+  { task = "build-prod" },
+  "mkdir -p _site",
+  "cp -r docs/. _site/",
+  "cp --remove-destination dist/card.js _site/card.js",
+]
+
+[tasks.release-sign]
+description = "keyless cosign signature of dist/card.js into dist/card.js.sigstore.json (needs cosign on PATH)"
+run = "cosign sign-blob --yes --bundle dist/card.js.sigstore.json dist/card.js"
+
+[tasks.release-provenance]
+description = "extract the DSSE envelope of the attestation bundle in ATTESTATION_BUNDLE as dist/card.js.intoto.jsonl, the name OSSF Scorecard looks for"
+run = "jq -ec .dsseEnvelope {{env.ATTESTATION_BUNDLE}} > dist/card.js.intoto.jsonl"
+
+[tasks.demo]
+description = "record docs/demo.gif (needs ffmpeg and playwright chromium)"
+depends = ["build"]
+run = "npm run demo:record"
+
+[tasks.setup]
+description = "install dependencies and enable the repo's git hooks"
+depends = ["install"]
+run = "git config core.hooksPath .githooks"
+
+[tasks.quantify]
+description = "size/complexity numbers via the human-factor plugin (pass --line)"
+run = '''node "$(node -p "require(process.env.HOME+'/.claude/plugins/installed_plugins.json').plugins['human-factor@marcintk-plugins'][0].installPath")/src/tools/quantify.mjs"'''

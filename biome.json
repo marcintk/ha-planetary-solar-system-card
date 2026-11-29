@@ -18,13 +18,18 @@
     "rules": {
       "recommended": true,
       "suspicious": {
-        "noConsole": "warn"
+        "noConsole": {
+          "level": "error",
+          "options": {
+            "allow": ["error"]
+          }
+        }
       },
       "style": {
         "noNonNullAssertion": "error"
       },
       "correctness": {
-        "noUnusedVariables": "warn"
+        "noUnusedVariables": "error"
       }
     }
   }

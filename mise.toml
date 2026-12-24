@@ -44,6 +44,36 @@ run = "npm run format:md"
 description = "typecheck + biome check + prettier check (no auto-fix)"
 run = "npm run check:ci"
 
+[tasks.format]
+description = "format code and markdown in place"
+run = "npm run format"
+
+[tasks.format-check]
+description = "check code and markdown formatting"
+run = "npm run format:check"
+
+[tasks.lint-fix]
+description = "apply biome's safe lint fixes in place"
+run = "npm run lint:fix"
+
+[tasks.coverage-file]
+description = "coverage of one test file, in its own report dir"
+usage = 'arg "<file>" help="test file"'
+run = 'vitest run "$usage_file" --exclude ".stryker-tmp/**" --coverage --coverage.reportsDirectory="coverage/file/$(echo "$usage_file" | tr / -)" --coverage.thresholds.statements=0 --coverage.thresholds.branches=0 --coverage.thresholds.functions=0 --coverage.thresholds.lines=0'
+
+[tasks.mutate-file]
+description = "mutation testing of one source file, in its own temp dir"
+usage = 'arg "<file>" help="source file"'
+run = 'stryker run --mutate "$usage_file" --reporters clear-text --tempDirName ".stryker-tmp/$(echo "$usage_file" | tr / -)"'
+
+[tasks.pre-push]
+description = "what the git pre-push hook runs"
+run = [{ task = "check" }]
+
+[tasks.clean]
+description = "delete build, coverage and mutation leftovers"
+run = "rm -rf dist coverage reports .stryker-tmp .vitest _site"
+
 [tasks.not-main]
 description = "refuse to commit on main"
 run = '''

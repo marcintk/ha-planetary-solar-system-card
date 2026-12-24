@@ -1,0 +1,22 @@
+baseBranch = "main"
+sourceDir = "src"
+testDir = "test"
+sealSkipPattern = '\.d\.ts$'
+testCommand = "mise run test"
+coverageFileCommand = "mise run coverage-file {test-file}"
+mutationFileCommand = "mise run mutate-file {src-file}"
+gatesCommand = "mise run check"
+formatFixCommand = "mise run format"
+lintFixCommand = "mise run lint-fix"
+
+[quantifyAreas.test]
+match = "^test/"
+kind = "test"
+
+[quantifyAreas.prod]
+match = "^src/"
+kind = "code"
+
+[quantifyAreas.docs]
+match = '\.md$'
+kind = "prose"

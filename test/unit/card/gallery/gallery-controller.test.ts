@@ -148,7 +148,7 @@ describe("GalleryController moon sources", () => {
     gallery.start();
     await vi.waitFor(() => expect(gallery.images.moon).toBeDefined());
     await vi.waitFor(() => expect(gallery.images.mymoon).toBeDefined());
-    expect(gallery.images.moon?.url).toContain("svs.gsfc.nasa.gov");
+    expect(gallery.images.moon?.url).toContain("assets.science.nasa.gov");
   });
 
   // Same NASA product, same instant — both moon resolvers ask for "now" and land on the same

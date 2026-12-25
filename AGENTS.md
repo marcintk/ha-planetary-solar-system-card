@@ -18,7 +18,7 @@ Git hooks (`.githooks/`): `pre-commit` refuses commits on `main` and lints stage
 `mise run format-md`, then re-stage.
 
 Mutation testing: `mise run mutate` runs Stryker over `src/` (slow; the weekly CI run uploads an
-HTML report). For one file: `npx stryker run --mutate src/<file>.ts`.
+HTML report). For one file: `mise run mutate-file src/<file>.ts`.
 
 ## Tests
 

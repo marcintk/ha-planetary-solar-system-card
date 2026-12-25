@@ -33,3 +33,10 @@ docs/updates/
 
 # Planetary only: GitHub Pages staging output (mise run pages)
 _site/
+
+# human-factor
+.human-factor/human.toml
+.human-factor/ideas/
+.human-factor/plans/
+.human-factor/scratch/
+target/

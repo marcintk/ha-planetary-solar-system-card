@@ -451,16 +451,16 @@ describe("SolarViewCard gallery", () => {
       vi.useRealTimers();
     });
 
-    // Thumbnails are 216 px; the full-screen view is the same frame at 730. Swapping the size
-    // segment keeps the panel on the exact frame the tile showed.
-    it("opens the moon full-screen at the larger resolution", async () => {
+    // NASA serves one frame size, so the panel shows the very image the tile did.
+    it("opens the moon full-screen on the same image as the clicked tile", async () => {
       const card = createAndMount({ gallery: { mode: "open", moon: true } });
       await flush();
+      const tileSrc = card.shadowRoot.querySelector('[data-source="moon"] img').getAttribute("src");
       card.shadowRoot.querySelector('[data-source="moon"]').click();
       await flush();
       const src = card.shadowRoot.querySelector("#image-view").getAttribute("src");
-      expect(src).toContain("730x730_1x1_30p");
-      expect(src).not.toContain("216x216");
+      expect(tileSrc).toMatch(/730x730_1x1_30p\.jpg\/_jcr_content\/items\/moon\.\d{4}\.jpg$/);
+      expect(src).toBe(tileSrc);
       card.remove();
     });
 

@@ -176,7 +176,7 @@ a pipeline stall doesn't break the feed.
 > after the first failure (retrying every few minutes until one loads), and the ☷ button is
 > disabled once every tile is. The browser fetches these images straight from NASA, so a reverse
 > proxy in front of Home Assistant (Nginx Proxy Manager, Cloudflare Tunnel, Traefik) can block them
-> with a strict `Content-Security-Policy`. Add `svs.gsfc.nasa.gov`, `epic.gsfc.nasa.gov` and
+> with a strict `Content-Security-Policy`. Add `assets.science.nasa.gov`, `epic.gsfc.nasa.gov` and
 > `sdo.gsfc.nasa.gov` to that policy's `img-src`. Nothing card-side can work around it — the block
 > happens before the card sees a response.
 

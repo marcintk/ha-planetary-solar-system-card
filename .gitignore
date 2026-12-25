@@ -36,6 +36,7 @@ _site/
 
 # human-factor
 .human-factor/human.toml
+.human-factor/ideas/
 .human-factor/plans/
 .human-factor/scratch/
 target/

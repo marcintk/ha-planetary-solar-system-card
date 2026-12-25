@@ -15,7 +15,7 @@ import type { SourcedImage, UrlCache } from "./url-cache.js";
 //
 // The URL is computed rather than looked up, so no fetch() (and no CORS) is involved: a plain
 // <img src> is enough. The thumbnail and the full-screen panel share the one 730x730 frame.
-export const SVS_BASE_URL = "https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000";
+const SVS_BASE_URL = "https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000";
 export const MOON_FRAME_MS = 3600000;
 
 // The one thing about this source that cannot be derived. SVS assigns each annual product a

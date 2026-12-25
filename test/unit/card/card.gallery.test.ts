@@ -459,6 +459,7 @@ describe("SolarViewCard gallery", () => {
       card.shadowRoot.querySelector('[data-source="moon"]').click();
       await flush();
       const src = card.shadowRoot.querySelector("#image-view").getAttribute("src");
+      expect(tileSrc).toMatch(/730x730_1x1_30p\.jpg\/_jcr_content\/items\/moon\.\d{4}\.jpg$/);
       expect(src).toBe(tileSrc);
       card.remove();
     });

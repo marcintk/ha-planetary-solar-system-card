@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { getMoonSkyAngles } from "../../../src/astronomy/parallactic.js";
 import { EPIC_BASE_URL } from "../../../src/card/gallery/source-resolver-dscovr-earth.js";
 import { clickButton, createAndMount, setupCardTest } from "../../toolkit/card.js";
 
@@ -273,39 +274,40 @@ describe("SolarViewCard gallery", () => {
       vi.useRealTimers();
     });
 
-    // The sky tile's day/twilight/night color washes over the Moon photo itself (a
-    // .gallery-thumb-tint layer), not the tile behind it — solid colors, not the visibility
-    // cone's translucent tints, since a wash needs to actually show up against the photo.
-    it("tints the sky tile's photo by the observer's own day/night, not the Moon's", () => {
-      vi.useFakeTimers();
-      const config = {
-        gallery: { mode: "open" },
-        location: { latitude: 33.2148, longitude: -97.1331, timezone: "America/Chicago" },
+    // The reported case: Sun just set, Moon high. A Moon that far up reads white, so nothing
+    // may colour it. Denton, 21 Aug 2026 20:15 CDT.
+    describe("a high Moon after sunset", () => {
+      const AT = new Date("2026-08-22T01:15:00Z");
+      const layersWith = (gallery) => {
+        vi.useFakeTimers();
+        vi.setSystemTime(AT);
+        expect(getMoonSkyAngles(AT, 33.2148, -97.1331).altitudeDeg).toBeGreaterThan(15);
+        const card = createAndMount({
+          gallery: { mode: "open", ...gallery },
+          location: { latitude: 33.2148, longitude: -97.1331, timezone: "America/Chicago" },
+        });
+        const layers = [
+          ...card.shadowRoot.querySelectorAll('[data-source="mymoon"] .gallery-thumb-tint'),
+        ].map((layer) => layer.getAttribute("style"));
+        card.remove();
+        return layers;
       };
-      const tintOf = (card) =>
-        card.shadowRoot
-          .querySelector('[data-source="mymoon"] .gallery-thumb-tint')
-          ?.getAttribute("style");
 
-      vi.setSystemTime(new Date("2026-08-22T22:00:00Z")); // 17:00 CDT: Sun up, Moon just risen
-      const dayCard = document.createElement("ha-planetary-solar-system-card-test");
-      dayCard.setConfig(config);
-      document.body.appendChild(dayCard);
-      expect(tintOf(dayCard)).toContain("background: #d0d0d0");
-      dayCard.remove();
+      it("has no colour layer with gallery.mymoon_tint off", () => {
+        expect(layersWith({})).toEqual([]);
+      });
 
-      vi.setSystemTime(new Date("2026-08-22T03:00:00Z")); // 22:00 CDT: deep night, Moon still up
-      const nightCard = document.createElement("ha-planetary-solar-system-card-test");
-      nightCard.setConfig(config);
-      document.body.appendChild(nightCard);
-      expect(tintOf(nightCard)).toContain("background: #06050a");
-      nightCard.remove();
-      vi.useRealTimers();
+      it("has only a barely visible extinction layer with gallery.mymoon_tint on", () => {
+        const layers = layersWith({ mymoon_tint: true });
+        expect(layers).toHaveLength(1);
+        const alpha = Number(layers[0].match(/rgba\(255, 102, 26, ([\d.]+)\)/)?.[1]);
+        expect(alpha).toBeLessThan(0.05);
+      });
     });
 
-    // gallery.mymoon_tint defaults to false (beta flag) — the altitude-extinction layer stays
-    // off unless a user opts in, so the sky-elevation wash is the only tint layer by default.
-    it("omits the altitude extinction tint layer by default", () => {
+    // gallery.mymoon_tint defaults to false (beta flag): the altitude extinction layer is the
+    // only colour layer, so the tile has none unless a user opts in.
+    it("has no colour layer by default", () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date("2026-08-22T03:00:00Z")); // 22:00 CDT: Moon up at this site
       const card = document.createElement("ha-planetary-solar-system-card-test");
@@ -315,15 +317,14 @@ describe("SolarViewCard gallery", () => {
       });
       document.body.appendChild(card);
       const tints = card.shadowRoot.querySelectorAll('[data-source="mymoon"] .gallery-thumb-tint');
-      expect(tints.length).toBe(1);
+      expect(tints.length).toBe(0);
       card.remove();
       vi.useRealTimers();
     });
 
-    // #178: a second, independent tint layer stacked on the sky-elevation one — the Moon's own
-    // altitude (extinction), not just what the sky looks like. High altitude, low horizon
-    // strength: rgba alpha should be near 0 rather than the near-full-strength it'd be low down.
-    it("stacks a second tint layer for the Moon's own altitude extinction when gallery.mymoon_tint is enabled", () => {
+    // #178: the Moon's own altitude (extinction) reddens it low down. High up, the rgba alpha
+    // should be near 0 rather than the near-full strength it'd have at the horizon.
+    it("adds one altitude extinction layer when gallery.mymoon_tint is enabled", () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date("2026-08-22T03:00:00Z")); // 22:00 CDT: Moon up at this site
       const card = document.createElement("ha-planetary-solar-system-card-test");
@@ -333,26 +334,15 @@ describe("SolarViewCard gallery", () => {
       });
       document.body.appendChild(card);
       const tints = card.shadowRoot.querySelectorAll('[data-source="mymoon"] .gallery-thumb-tint');
-      expect(tints.length).toBe(2);
-      expect(tints[1].getAttribute("style")).toMatch(/background: rgba\(255, 102, 26, 0\.\d\d\)/);
+      expect(tints.length).toBe(1);
+      expect(tints[0].getAttribute("style")).toMatch(/background: rgba\(255, 102, 26, 0\.\d\d\)/);
       card.remove();
       vi.useRealTimers();
     });
 
-    // No location means no observer to light the tint for, same reasoning as the unrotated
-    // frame: the honest default, not a guess.
-    it("falls back to a black tint with no location known", () => {
-      const card = createAndMount({ gallery: { mode: "open" } });
-      const style = card.shadowRoot
-        .querySelector('[data-source="mymoon"] .gallery-thumb-tint')
-        .getAttribute("style");
-      expect(style).toContain("background: #000");
-      card.remove();
-    });
-
-    // The tile itself stays plain black like every other tile — the color lives on the Moon's
-    // own photo (the tint layer), not the button behind it.
-    it("keeps the tile's own background plain, unlike the tint on its photo", () => {
+    // The tile itself stays plain black like every other tile: any colour belongs on the Moon's
+    // own photo, not the button behind it.
+    it("keeps the tile's own background plain", () => {
       const card = createAndMount({
         gallery: { mode: "open" },
         location: { latitude: 33.2148, longitude: -97.1331, timezone: "America/Chicago" },
@@ -363,11 +353,11 @@ describe("SolarViewCard gallery", () => {
       card.remove();
     });
 
-    // The frame itself (not the tint overlay) stays plain black, same as every other panel —
-    // the wash below paints as its own layer over the photo, not the frame's own background.
+    // The frame stays plain black, same as every other panel: any colour is a layer over the
+    // photo, not the frame's own background.
     it("keeps the full-screen panel's own background plain black, even for the sky tile", async () => {
       vi.useFakeTimers();
-      vi.setSystemTime(new Date("2026-08-22T18:00:00Z")); // Sun well up (irrelevant to the panel)
+      vi.setSystemTime(new Date("2026-08-22T18:00:00Z")); // any instant: the frame never takes colour
       const card = createAndMount({
         gallery: { mode: "open" },
         location: { latitude: 33.2148, longitude: -97.1331, timezone: "America/Chicago" },
@@ -380,10 +370,8 @@ describe("SolarViewCard gallery", () => {
       vi.useRealTimers();
     });
 
-    // The full-screen panel now matches the thumbnail: the day/twilight/night wash is always on
-    // for the sky tile, independent of gallery.mymoon_tint (that flag only gates the second,
-    // altitude-extinction layer below).
-    it("tints the full-screen panel by the observer's own day/night, same as the thumbnail", async () => {
+    // Same as the thumbnail: with gallery.mymoon_tint off, nothing colours the sky photo.
+    it("has no colour layer on the full-screen panel by default", async () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date("2026-08-22T22:00:00Z")); // 17:00 CDT: Sun up, Moon just risen
       const card = createAndMount({
@@ -394,15 +382,15 @@ describe("SolarViewCard gallery", () => {
       card.shadowRoot.querySelector('[data-source="mymoon"]').click();
       await vi.advanceTimersByTimeAsync(0);
       const tints = card.shadowRoot.querySelectorAll(".image-view-tint");
-      expect(tints.length).toBe(1);
-      expect(tints[0].getAttribute("style")).toContain("background: #d0d0d0");
+      expect(card.shadowRoot.querySelector("#image-view")).not.toBeNull();
+      expect(tints.length).toBe(0);
       card.remove();
       vi.useRealTimers();
     });
 
-    // #178: a second, independent tint layer stacked on the sky-elevation one, gated behind
-    // gallery.mymoon_tint — same two-layer shape as the thumbnail's .gallery-thumb-tint pair.
-    it("stacks the altitude extinction tint on top of the wash when gallery.mymoon_tint is enabled", async () => {
+    // #178: the altitude extinction layer is gated behind gallery.mymoon_tint, on the panel as
+    // on the thumbnail.
+    it("adds one altitude extinction layer to the panel when gallery.mymoon_tint is enabled", async () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date("2026-08-22T03:00:00Z")); // 22:00 CDT: Moon up at this site
       const card = createAndMount({
@@ -413,8 +401,8 @@ describe("SolarViewCard gallery", () => {
       card.shadowRoot.querySelector('[data-source="mymoon"]').click();
       await vi.advanceTimersByTimeAsync(0);
       const tints = card.shadowRoot.querySelectorAll(".image-view-tint");
-      expect(tints.length).toBe(2);
-      expect(tints[1].getAttribute("style")).toMatch(/background: rgba\(255, 102, 26, 0\.\d\d\)/);
+      expect(tints.length).toBe(1);
+      expect(tints[0].getAttribute("style")).toMatch(/background: rgba\(255, 102, 26, 0\.\d\d\)/);
       card.remove();
       vi.useRealTimers();
     });

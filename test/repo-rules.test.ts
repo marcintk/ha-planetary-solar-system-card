@@ -55,7 +55,10 @@ describe("git hooks wiring", () => {
     const stat = statSync(hookPath);
     expect(stat.mode & 0o111).toBeTruthy();
     const content = readFileSync(hookPath, "utf8");
-    expect(content).toContain("mise run check");
+    expect(content).toContain("mise run pre-push");
+    const tasks = readFileSync(path.join(root, "mise.toml"), "utf8");
+    const prePush = tasks.split("[tasks.pre-push]")[1]?.split("\n[")[0];
+    expect(prePush).toContain('{ task = "check" }');
   });
 
   it("has an executable .githooks/pre-commit that runs lint and blocks main", () => {

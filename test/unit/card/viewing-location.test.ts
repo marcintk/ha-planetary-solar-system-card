@@ -94,14 +94,13 @@ describe("ViewingLocation", () => {
   });
 
   describe("skyFrame", () => {
-    // Geocentric and unlit is the honest frame to show when there is no observer to rotate or
-    // light for — not a rotation of zero that happens to look deliberate.
-    it("returns the geocentric frame on black with no location known", () => {
+    // Geocentric and untinted is the honest frame to show when there is no observer to rotate or
+    // redden for — not a rotation of zero that happens to look deliberate.
+    it("returns the untinted geocentric frame with no location known", () => {
       const location = new ViewingLocation();
       expect(location.skyFrame(new Date("2026-03-05T12:00:00Z"))).toEqual({
         rotation: 0,
         belowHorizon: false,
-        background: "#000",
         extinction: "rgba(0, 0, 0, 0)",
       });
     });
@@ -112,13 +111,6 @@ describe("ViewingLocation", () => {
       const frame = location.skyFrame(new Date("2026-03-05T22:00:00Z"));
       expect(frame.rotation).not.toBe(0);
       expect(Math.abs(frame.rotation)).toBeLessThanOrEqual(180);
-    });
-
-    it("backs a daytime sky with the day wash and a night one with black", () => {
-      const location = new ViewingLocation();
-      location.update(LONDON);
-      expect(location.skyFrame(new Date("2026-06-21T12:00:00Z")).background).toBe("#d0d0d0");
-      expect(location.skyFrame(new Date("2026-12-21T00:00:00Z")).background).toBe("#06050a");
     });
 
     it("interpolates continuously across a twilight band rather than snapping", () => {
@@ -137,17 +129,6 @@ describe("ViewingLocation", () => {
       expect(skyBackgroundForElevation(-30)).toBe("#06050a");
     });
 
-    // #177: mix-blend-mode: color takes hue/saturation from the tint layer and no-ops on an
-    // achromatic (R === G === B) top layer, so a pure-black night anchor silently disabled the
-    // night tint. The plateau color below -18deg must carry some hue to actually blend.
-    it("keeps the night plateau chromatic so mix-blend-mode: color can still tint it", () => {
-      const night = skyBackgroundForElevation(-30);
-      const r = Number.parseInt(night.slice(1, 3), 16);
-      const g = Number.parseInt(night.slice(3, 5), 16);
-      const b = Number.parseInt(night.slice(5, 7), 16);
-      expect(new Set([r, g, b]).size).toBeGreaterThan(1);
-    });
-
     it("reports the Moon below the horizon without treating it as a failure", () => {
       const location = new ViewingLocation();
       location.update(LONDON);
@@ -164,7 +145,7 @@ describe("ViewingLocation", () => {
 
   // #178: real moonlight reddens/dims near the horizon from crossing more atmosphere
   // (extinction) — the tint's *hue* is driven by the Moon's own altitude, not the Sun's, so it's
-  // a second overlay rather than a replacement for skyBackgroundForElevation. But its visible
+  // the only colour layer on the sky photo. But its visible
   // *strength* isn't fully independent of the Sun: a bright sky washes the same tint out
   // (contrast fade, tested below), so a night-sky sunElevDeg is used here to isolate the
   // altitude-only behavior these tests are about.
@@ -214,7 +195,7 @@ describe("ViewingLocation", () => {
     });
 
     it("leaves the tint untouched at true night regardless of exact sun angle", () => {
-      // Below the -18deg anchor the sky wash is already a flat plateau, so the fade must be too.
+      // Below -18deg the sky is as dark as it gets, so the fade must be flat too.
       expect(moonExtinctionTint(2, -19)).toBe(moonExtinctionTint(2, -25));
     });
   });
@@ -224,7 +205,6 @@ describe("ViewingLocation", () => {
 // only — but every canonical place and time must produce a well-formed frame, and both
 // horizon states must be reachable across a day.
 describe("ViewingLocation over the shared matrix", () => {
-  const HEX = /^#[0-9a-f]{6}$/i;
   const RGBA = /^rgba\(\d+, \d+, \d+, [\d.]+\)$/;
 
   it.each(Object.keys(SITES) as (keyof typeof SITES)[])(
@@ -247,7 +227,6 @@ describe("ViewingLocation over the shared matrix", () => {
       const frame = location.skyFrame(new Date(base + hour * 3600000));
       expect(Number.isFinite(frame.rotation)).toBe(true);
       expect(Math.abs(frame.rotation)).toBeLessThanOrEqual(180);
-      expect(frame.background).toMatch(HEX);
       expect(frame.extinction).toMatch(RGBA);
       expect(typeof frame.belowHorizon).toBe("boolean");
     }

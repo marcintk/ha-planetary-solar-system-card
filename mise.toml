@@ -4,6 +4,11 @@ node = "26"
 [env]
 _.path = ["{{config_root}}/node_modules/.bin"]
 
+[vars]
+# What Stryker must not copy. The flag replaces ignorePatterns in stryker.config.json, so its entries are
+# repeated first. Then: every run's temp dirs, and the root placeholders the Claude Code sandbox mounts.
+stryker_ignore = ".claude,coverage,dist,docs,reports,target,.stryker-tmp,/.bash_profile,/.bashrc,/.gitconfig,/.gitmodules,/.idea,/.mcp.json,/.profile,/.ripgreprc,/.vscode,/.zprofile,/.zshrc"
+
 [tasks.install]
 description = "install npm dependencies exactly as locked"
 run = "npm ci"
@@ -22,11 +27,11 @@ run = "npm run dev"
 
 [tasks.test]
 description = "run tests"
-run = "npm test"
+run = "npm test -- --exclude '.stryker-tmp/**'"
 
 [tasks.coverage]
 description = "run tests with the 100% coverage gate"
-run = "npm run test:coverage"
+run = "npm run test:coverage -- --exclude '.stryker-tmp/**'"
 
 [tasks.typecheck]
 description = "tsc --noEmit"
@@ -64,7 +69,36 @@ run = 'vitest run "$usage_file" --exclude ".stryker-tmp/**" --coverage --coverag
 [tasks.mutate-file]
 description = "mutation testing of one source file, in its own temp dir"
 usage = 'arg "<file>" help="source file"'
-run = 'stryker run --mutate "$usage_file" --reporters clear-text --tempDirName ".stryker-tmp/$(echo "$usage_file" | tr / -)"'
+# hf reads the counts from outcomes.json in HF_MUTATION_OUTPUT (older hf: CARGO_MUTANTS_OUTPUT, under
+# mutants.out/, which newer hf reads too). They are converted from this run's own Stryker JSON report.
+run = '''
+slug=$(echo "$usage_file" | tr / -)
+export REPORT_DIR="reports/mutation/file/$slug"
+export OUTCOMES_DIR="${HF_MUTATION_OUTPUT:-${CARGO_MUTANTS_OUTPUT:-$REPORT_DIR}}/mutants.out"
+rm -rf "$REPORT_DIR" "$OUTCOMES_DIR/outcomes.json"
+mkdir -p "$REPORT_DIR" "$OUTCOMES_DIR"
+node -e '
+const fs = require("node:fs");
+const config = JSON.parse(fs.readFileSync("stryker.config.json", "utf8"));
+config.jsonReporter = { fileName: process.env.REPORT_DIR + "/mutation.json" };
+fs.writeFileSync(process.env.REPORT_DIR + "/stryker.config.json", JSON.stringify(config));
+'
+status=0
+stryker run "$REPORT_DIR/stryker.config.json" --mutate "$usage_file" --reporters clear-text,json --timeoutMS 30000 --ignorePatterns "{{vars.stryker_ignore}}" --tempDirName ".stryker-tmp/$slug" || status=$?
+node -e '
+const fs = require("node:fs");
+const report = JSON.parse(fs.readFileSync(process.env.REPORT_DIR + "/mutation.json", "utf8"));
+const key = { Killed: "caught", Survived: "missed", NoCoverage: "missed", CompileError: "unviable", RuntimeError: "unviable", Timeout: "timeout" };
+const counts = { caught: 0, missed: 0, unviable: 0, timeout: 0 };
+for (const { status } of Object.values(report.files).flatMap((file) => file.mutants)) {
+  if (status === "Ignored") continue;
+  if (!key[status]) throw new Error("unknown mutant status: " + status);
+  counts[key[status]] += 1;
+}
+fs.writeFileSync(process.env.OUTCOMES_DIR + "/outcomes.json", JSON.stringify(counts));
+'
+exit $status
+'''
 
 [tasks.pre-push]
 description = "what the git pre-push hook runs"
@@ -98,7 +132,7 @@ run = [{ task = "build" }, { task = "check" }]
 
 [tasks.mutate]
 description = "mutation testing of src/ with Stryker, report in reports/mutation/ (slow; weekly in CI)"
-run = "npx stryker run"
+run = 'npx stryker run --timeoutMS 30000 --ignorePatterns "{{vars.stryker_ignore}}"'
 
 [tasks.mutate-summary]
 description = "print the last mutation report as a markdown table (the weekly CI run appends it to the job summary)"

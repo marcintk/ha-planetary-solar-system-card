@@ -38,3 +38,4 @@ _site/
 .human-factor/human.toml
 .human-factor/plans/
 .human-factor/scratch/
+target/

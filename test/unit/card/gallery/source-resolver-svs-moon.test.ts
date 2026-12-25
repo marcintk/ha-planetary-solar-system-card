@@ -27,8 +27,11 @@ describe("source-resolver-svs-moon", () => {
 
   beforeEach(() => {
     cache = new UrlCache();
+    // preloadImage() never clears its 15s timeout; a real one would outlive the test.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -88,6 +91,27 @@ describe("source-resolver-svs-moon", () => {
       const ids = Object.values(MOON_PRODUCT_IDS);
       expect(new Set(ids).size).toBe(ids.length);
       expect(years.length).toBeGreaterThanOrEqual(5);
+    });
+  });
+
+  // The base URL and the product table are built when the module is evaluated, so re-evaluate it
+  // inside the test to check what a fresh load really produces.
+  describe("module constants", () => {
+    it("builds the published asset URLs and product ids on a fresh load", async () => {
+      vi.resetModules();
+      const fresh = await import("../../../../src/card/gallery/source-resolver-svs-moon.js");
+
+      expect(fresh.MOON_PRODUCT_IDS).toMatchObject({
+        2022: 4955,
+        2023: 5048,
+        2024: 5187,
+        2025: 5415,
+        2026: 5587,
+        2027: 5691,
+      });
+      expect(fresh.moonFrameUrl(new Date("2026-12-24T09:00:00Z"))).toBe(
+        "https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a005500/a005587/frames/730x730_1x1_30p.jpg/_jcr_content/items/moon.8578.jpg"
+      );
     });
   });
 

@@ -14,7 +14,6 @@ import { DateNavigation } from "./date-navigation.js";
 import { buildDebugOverlay } from "./debug-view.js";
 import type { GalleryMode, GalleryPosition, GalleryShape } from "./gallery/gallery-controller.js";
 import { GalleryController } from "./gallery/gallery-controller.js";
-import { fullSizeMoonUrl } from "./gallery/source-resolver-svs-moon.js";
 import type { ImageSource } from "./gallery/sources.js";
 import { SOURCES } from "./gallery/sources.js";
 import { formatDate, formatRelativeWhen } from "./relative-time.js";
@@ -207,7 +206,7 @@ export class SolarViewCard extends LitElement {
                       id="image-view"
                       class="image-view"
                       style=${this._panelImageStyle(panelSky)}
-                      src=${gallery.imageUrl ? fullSizeMoonUrl(gallery.imageUrl) : nothing}
+                      src=${gallery.imageUrl ?? nothing}
                       alt=""
                       @click=${this._onImageClick}
                       @load=${this._onImageLoad}

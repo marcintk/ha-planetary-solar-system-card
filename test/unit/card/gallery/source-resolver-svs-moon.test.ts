@@ -2,14 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyDebugAccumulator } from "../../../../src/card/gallery/debug-stats.js";
 import { NoProductError } from "../../../../src/card/gallery/source-resolver.js";
 import {
-  fullSizeMoonUrl,
   getMoonFrameImage,
   MOON_FRAME_MS,
-  MOON_FULL_SIZE,
   MOON_PRODUCT_IDS,
-  MOON_THUMB_SIZE,
   moonFrameUrl,
-  SVS_BASE_URL,
   SvsMoonResolver,
 } from "../../../../src/card/gallery/source-resolver-svs-moon.js";
 import { UrlCache } from "../../../../src/card/gallery/url-cache.js";
@@ -38,9 +34,8 @@ describe("source-resolver-svs-moon", () => {
   });
 
   describe("moonFrameUrl", () => {
-    // Ground truth: every one of these URLs was fetched from NASA and returned 200 with a
-    // real frame. The frame number is the 1-based hour of the year, which is how SVS names
-    // the 8,760 pre-rendered frames of its annual "Moon Phase and Libration" product.
+    // The frame number is the 1-based hour of the year, which is how SVS names the 8,760
+    // pre-rendered frames of its annual "Moon Phase and Libration" product.
     const FRAMES: [string, string][] = [
       ["2026-08-21T12:00:00Z", "moon.5581.jpg"],
       ["2026-01-05T03:00:00Z", "moon.0100.jpg"],
@@ -48,60 +43,29 @@ describe("source-resolver-svs-moon", () => {
     ];
 
     it.each(FRAMES)("names the frame for %s", (utc, filename) => {
-      expect(moonFrameUrl(new Date(utc), MOON_THUMB_SIZE)).toContain(filename);
+      expect(moonFrameUrl(new Date(utc))).toContain(filename);
     });
 
     it("uses the first hour of the year for its first instant", () => {
-      expect(moonFrameUrl(new Date("2026-01-01T00:00:00Z"), MOON_THUMB_SIZE)).toContain(
-        "moon.0001.jpg"
+      expect(moonFrameUrl(new Date("2026-01-01T00:00:00Z"))).toContain("moon.0001.jpg");
+    });
+
+    // Product 5587 (2026) lives under a005500/a005587 — the group is the id floored to 100.
+    it("builds the NASA science assets URL for a 2026 instant", () => {
+      expect(moonFrameUrl(new Date("2026-12-24T09:00:00Z"))).toBe(
+        "https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a005500/a005587/frames/730x730_1x1_30p.jpg/_jcr_content/items/moon.8578.jpg"
       );
     });
 
-    it("builds the full SVS path, grouping the product id by hundreds", () => {
-      // Product 5587 (2026) lives under a005500/a005587 — the group is the id floored to 100.
-      expect(moonFrameUrl(new Date("2026-08-21T12:00:00Z"), MOON_THUMB_SIZE)).toBe(
-        `${SVS_BASE_URL}/a005500/a005587/frames/${MOON_THUMB_SIZE}/moon.5581.jpg`
-      );
-    });
-
-    it("serves the same frame at full-screen resolution", () => {
-      expect(moonFrameUrl(new Date("2026-08-21T12:00:00Z"), MOON_FULL_SIZE)).toBe(
-        `${SVS_BASE_URL}/a005500/a005587/frames/${MOON_FULL_SIZE}/moon.5581.jpg`
-      );
-    });
-
-    it("builds the 2027 product 5691 URL for thumbnail and full size", () => {
-      const instant = new Date("2027-03-04T07:00:00Z");
-      expect(moonFrameUrl(instant, MOON_THUMB_SIZE)).toBe(
-        `${SVS_BASE_URL}/a005600/a005691/frames/${MOON_THUMB_SIZE}/moon.1496.jpg`
-      );
-      expect(moonFrameUrl(instant, MOON_FULL_SIZE)).toBe(
-        `${SVS_BASE_URL}/a005600/a005691/frames/${MOON_FULL_SIZE}/moon.1496.jpg`
-      );
-    });
-
-    it("uses the literal NASA base URL and size segments", () => {
-      const instant = new Date("2027-03-04T07:00:00Z");
-      expect(SVS_BASE_URL).toBe("https://svs.gsfc.nasa.gov/vis/a000000");
-      expect(MOON_FULL_SIZE).toBe("730x730_1x1_30p");
-      expect(moonFrameUrl(instant, "216x216_1x1_30p")).toBe(
-        "https://svs.gsfc.nasa.gov/vis/a000000/a005600/a005691/frames/216x216_1x1_30p/moon.1496.jpg"
-      );
-      expect(moonFrameUrl(instant, "730x730_1x1_30p")).toBe(
-        "https://svs.gsfc.nasa.gov/vis/a000000/a005600/a005691/frames/730x730_1x1_30p/moon.1496.jpg"
-      );
-      expect(
-        fullSizeMoonUrl(
-          "https://svs.gsfc.nasa.gov/vis/a000000/a005600/a005691/frames/216x216_1x1_30p/moon.1496.jpg"
-        )
-      ).toBe(
-        "https://svs.gsfc.nasa.gov/vis/a000000/a005600/a005691/frames/730x730_1x1_30p/moon.1496.jpg"
+    it("builds the NASA science assets URL for the 2027 product 5691", () => {
+      expect(moonFrameUrl(new Date("2027-03-04T07:00:00Z"))).toBe(
+        "https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a005600/a005691/frames/730x730_1x1_30p.jpg/_jcr_content/items/moon.1496.jpg"
       );
     });
 
     it("maps the first and last hours of 2027 to frames 1 and 8760 of product 5691", () => {
-      const first = moonFrameUrl(new Date("2027-01-01T00:00:00Z"), MOON_THUMB_SIZE);
-      const last = moonFrameUrl(new Date("2027-12-31T23:00:00Z"), MOON_THUMB_SIZE);
+      const first = moonFrameUrl(new Date("2027-01-01T00:00:00Z"));
+      const last = moonFrameUrl(new Date("2027-12-31T23:00:00Z"));
       expect(first).toContain("a005691");
       expect(first).toContain("moon.0001.jpg");
       expect(last).toContain("a005691");
@@ -109,17 +73,14 @@ describe("source-resolver-svs-moon", () => {
     });
 
     // Every frame for a mapped year is pre-published, so a miss can only mean the year has no
-    // product constant yet. Failing loudly is the point: SVS answers an out-of-range date with
-    // the last frame of the current product rather than a 404, so a silent fallback would show
-    // a confidently wrong Moon.
+    // product constant yet. Failing loudly is the point: a silent fallback to another year's
+    // product would show a confidently wrong Moon.
     it("throws for a year with no published product", () => {
-      expect(() => moonFrameUrl(new Date("2019-06-01T00:00:00Z"), MOON_THUMB_SIZE)).toThrow(/2019/);
+      expect(() => moonFrameUrl(new Date("2019-06-01T00:00:00Z"))).toThrow(/2019/);
     });
 
     it("throws a NoProductError for a year with no published product", () => {
-      expect(() => moonFrameUrl(new Date("2019-06-01T00:00:00Z"), MOON_THUMB_SIZE)).toThrow(
-        NoProductError
-      );
+      expect(() => moonFrameUrl(new Date("2019-06-01T00:00:00Z"))).toThrow(NoProductError);
     });
 
     it("maps every product id it knows to a distinct year", () => {
@@ -127,27 +88,6 @@ describe("source-resolver-svs-moon", () => {
       const ids = Object.values(MOON_PRODUCT_IDS);
       expect(new Set(ids).size).toBe(ids.length);
       expect(years.length).toBeGreaterThanOrEqual(5);
-    });
-  });
-
-  describe("fullSizeMoonUrl", () => {
-    it("swaps the thumbnail resolution for the full-screen one", () => {
-      const thumb = moonFrameUrl(new Date("2026-08-21T12:00:00Z"), MOON_THUMB_SIZE);
-      expect(fullSizeMoonUrl(thumb)).toBe(
-        moonFrameUrl(new Date("2026-08-21T12:00:00Z"), MOON_FULL_SIZE)
-      );
-    });
-
-    // The panel must open the frame the tile was showing, never a freshly computed one — a
-    // click that lands either side of the hour boundary would otherwise change the picture.
-    it("keeps the frame number the thumbnail resolved", () => {
-      const thumb = moonFrameUrl(new Date("2026-03-04T07:00:00Z"), MOON_THUMB_SIZE);
-      expect(fullSizeMoonUrl(thumb)).toContain("moon.1496.jpg");
-    });
-
-    it("leaves a non-moon URL alone", () => {
-      const earth = "https://epic.gsfc.nasa.gov/archive/natural/2026/08/19/jpg/epic_1b_x.jpg";
-      expect(fullSizeMoonUrl(earth)).toBe(earth);
     });
   });
 

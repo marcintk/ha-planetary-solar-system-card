@@ -293,6 +293,8 @@ describe("SolarViewCard gallery", () => {
         return layers;
       };
 
+      // gallery.mymoon_tint defaults to false (beta flag): the altitude extinction layer is the
+      // only colour layer, so the tile has none unless a user opts in.
       it("has no colour layer with gallery.mymoon_tint off", () => {
         expect(layersWith({})).toEqual([]);
       });
@@ -300,44 +302,9 @@ describe("SolarViewCard gallery", () => {
       it("has only a barely visible extinction layer with gallery.mymoon_tint on", () => {
         const layers = layersWith({ mymoon_tint: true });
         expect(layers).toHaveLength(1);
-        const alpha = Number(layers[0].match(/rgba\(255, 102, 26, ([\d.]+)\)/)?.[1]);
+        const alpha = Number(layers[0].match(/background: rgba\(255, 102, 26, ([\d.]+)\)/)?.[1]);
         expect(alpha).toBeLessThan(0.05);
       });
-    });
-
-    // gallery.mymoon_tint defaults to false (beta flag): the altitude extinction layer is the
-    // only colour layer, so the tile has none unless a user opts in.
-    it("has no colour layer by default", () => {
-      vi.useFakeTimers();
-      vi.setSystemTime(new Date("2026-08-22T03:00:00Z")); // 22:00 CDT: Moon up at this site
-      const card = document.createElement("ha-planetary-solar-system-card-test");
-      card.setConfig({
-        gallery: { mode: "open" },
-        location: { latitude: 33.2148, longitude: -97.1331, timezone: "America/Chicago" },
-      });
-      document.body.appendChild(card);
-      const tints = card.shadowRoot.querySelectorAll('[data-source="mymoon"] .gallery-thumb-tint');
-      expect(tints.length).toBe(0);
-      card.remove();
-      vi.useRealTimers();
-    });
-
-    // #178: the Moon's own altitude (extinction) reddens it low down. High up, the rgba alpha
-    // should be near 0 rather than the near-full strength it'd have at the horizon.
-    it("adds one altitude extinction layer when gallery.mymoon_tint is enabled", () => {
-      vi.useFakeTimers();
-      vi.setSystemTime(new Date("2026-08-22T03:00:00Z")); // 22:00 CDT: Moon up at this site
-      const card = document.createElement("ha-planetary-solar-system-card-test");
-      card.setConfig({
-        gallery: { mode: "open", mymoon_tint: true },
-        location: { latitude: 33.2148, longitude: -97.1331, timezone: "America/Chicago" },
-      });
-      document.body.appendChild(card);
-      const tints = card.shadowRoot.querySelectorAll('[data-source="mymoon"] .gallery-thumb-tint');
-      expect(tints.length).toBe(1);
-      expect(tints[0].getAttribute("style")).toMatch(/background: rgba\(255, 102, 26, 0\.\d\d\)/);
-      card.remove();
-      vi.useRealTimers();
     });
 
     // The tile itself stays plain black like every other tile: any colour belongs on the Moon's

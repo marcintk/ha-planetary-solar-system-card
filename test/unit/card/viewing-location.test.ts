@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   moonExtinctionTint,
-  skyBackgroundForElevation,
+  skyLumaForElevation,
   ViewingLocation,
 } from "../../../src/card/viewing-location.js";
 import { DATES, MATRIX, SITES } from "../../toolkit/observer-matrix.js";
@@ -113,22 +113,6 @@ describe("ViewingLocation", () => {
       expect(Math.abs(frame.rotation)).toBeLessThanOrEqual(180);
     });
 
-    it("interpolates continuously across a twilight band rather than snapping", () => {
-      // -3deg sits midway inside Civil Twilight (-0.8333 to -6): must land strictly between the
-      // Day and Civil Twilight anchors, not equal either one as a hard-cutoff lookup would.
-      const mid = skyBackgroundForElevation(-3);
-      expect(mid).not.toBe("#d0d0d0");
-      expect(mid).not.toBe("#8a6142");
-    });
-
-    it("reaches each anchor color exactly at its own boundary elevation", () => {
-      expect(skyBackgroundForElevation(10)).toBe("#d0d0d0");
-      expect(skyBackgroundForElevation(-6)).toBe("#8a6142");
-      expect(skyBackgroundForElevation(-12)).toBe("#3a4a6b");
-      expect(skyBackgroundForElevation(-18)).toBe("#2a1f42");
-      expect(skyBackgroundForElevation(-30)).toBe("#06050a");
-    });
-
     it("reports the Moon below the horizon without treating it as a failure", () => {
       const location = new ViewingLocation();
       location.update(LONDON);
@@ -140,6 +124,35 @@ describe("ViewingLocation", () => {
       );
       expect(states).toContain(true);
       expect(states).toContain(false);
+    });
+  });
+
+  // Expected lumas are 0.299r + 0.587g + 0.114b of each anchor's sky colour, worked by hand.
+  describe("skyLumaForElevation", () => {
+    it.each([
+      [-0.8333, 208], // Day, at sunset
+      [-6, 105.725], // Civil Twilight
+      [-12, 72.978], // Nautical Twilight
+      [-18, 38.279], // Astronomical Twilight
+    ])("reaches the anchor luma at %s deg", (elevDeg, luma) => {
+      expect(skyLumaForElevation(elevDeg)).toBeCloseTo(luma, 3);
+    });
+
+    it.each([
+      [-3.41665, 156.8625],
+      [-9, 89.3515],
+      [-15, 55.6285],
+    ])("interpolates linearly between anchors at %s deg", (elevDeg, luma) => {
+      expect(skyLumaForElevation(elevDeg)).toBeCloseTo(luma, 3);
+    });
+
+    it("holds the day luma above sunset", () => {
+      expect(skyLumaForElevation(10)).toBeCloseTo(208, 3);
+    });
+
+    it("drops to the night luma below -18 deg", () => {
+      expect(skyLumaForElevation(-18.01)).toBeCloseTo(5.869, 3);
+      expect(skyLumaForElevation(-30)).toBeCloseTo(5.869, 3);
     });
   });
 

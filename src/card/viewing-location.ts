@@ -2,46 +2,34 @@ import { getMoonSkyAngles } from "../astronomy/parallactic.js";
 import { computeSolarElevationDeg, SUNSET_ELEVATION_DEG } from "../astronomy/solar-position.js";
 import type { HASSConfig, Hemisphere, LocationData } from "../types.js";
 
-// Input of the sky brightness curve (skyBrightnessFraction), anchored at the same elevation
-// boundaries as getSkyMode()'s bands. Interpolated linearly between neighbors
-// (skyBackgroundForElevation) rather than snapped by band name — a real sky doesn't jump in
-// brightness the instant the Sun crosses -6 deg.
-type SkyAnchor = { elevDeg: number; rgb: readonly [number, number, number] };
+// Sky brightness curve, anchored at the same elevation boundaries as getSkyMode()'s bands.
+// Interpolated linearly between neighbors rather than snapped by band name — a real sky doesn't
+// jump in brightness the instant the Sun crosses -6 deg.
+type SkyAnchor = { elevDeg: number; luma: number };
 const SKY_ANCHORS: readonly [SkyAnchor, ...SkyAnchor[]] = [
-  { elevDeg: SUNSET_ELEVATION_DEG, rgb: [0xd0, 0xd0, 0xd0] }, // Day
-  { elevDeg: -6, rgb: [0x8a, 0x61, 0x42] }, // Civil Twilight
-  { elevDeg: -12, rgb: [0x3a, 0x4a, 0x6b] }, // Nautical Twilight
-  { elevDeg: -18, rgb: [0x2a, 0x1f, 0x42] }, // Astronomical Twilight
+  { elevDeg: SUNSET_ELEVATION_DEG, luma: 208 }, // Day
+  { elevDeg: -6, luma: 105.725 }, // Civil Twilight
+  { elevDeg: -12, luma: 72.978 }, // Nautical Twilight
+  { elevDeg: -18, luma: 38.279 }, // Astronomical Twilight
 ];
 
-// Astronomical Twilight's own hue, scaled near-black: the darkest end of the brightness curve.
-const NIGHT_RGB: readonly [number, number, number] = [0x06, 0x05, 0x0a];
-
-function toHex(channel: number): string {
-  return Math.round(channel).toString(16).padStart(2, "0");
-}
+const NIGHT_LUMA = 5.869;
 
 // Below -18 deg the Sun is far enough down that astronomical twilight has already given way to
 // true night — a real, physically-defined boundary (unlike the twilight steps above it), so it
 // stays a flat plateau rather than another interpolation zone.
-export function skyBackgroundForElevation(elevDeg: number): string {
+export function skyLumaForElevation(elevDeg: number): number {
   let hi = SKY_ANCHORS[0];
-  if (elevDeg >= hi.elevDeg) return rgbToHex(hi.rgb);
+  if (elevDeg >= hi.elevDeg) return hi.luma;
 
   for (const lo of SKY_ANCHORS.slice(1)) {
     if (elevDeg >= lo.elevDeg) {
       const t = (hi.elevDeg - elevDeg) / (hi.elevDeg - lo.elevDeg);
-      const [hiR, hiG, hiB] = hi.rgb;
-      const [loR, loG, loB] = lo.rgb;
-      return rgbToHex([hiR + t * (loR - hiR), hiG + t * (loG - hiG), hiB + t * (loB - hiB)]);
+      return hi.luma + t * (lo.luma - hi.luma);
     }
     hi = lo;
   }
-  return rgbToHex(NIGHT_RGB);
-}
-
-function rgbToHex(rgb: readonly [number, number, number]): string {
-  return `#${toHex(rgb[0])}${toHex(rgb[1])}${toHex(rgb[2])}`;
+  return NIGHT_LUMA;
 }
 
 // #178: a rising/setting Moon looks orange/red from crossing more atmosphere near the horizon
@@ -85,29 +73,15 @@ const EXTINCTION_RAMP_COEFFICIENT = 0.004;
 // vivid on a dark background and washed-out on a white one. Both effects fade the *visible*
 // strength of the true tint toward the sky's own brightness, they don't change the tint itself —
 // which is why this multiplies the strength computed above rather than feeding into it.
-//
-// The day/night luma extremes of the brightness curve.
-const DAY_LUMA = luma(SKY_ANCHORS[0].rgb);
-const NIGHT_LUMA = luma(NIGHT_RGB);
 
-function luma(rgb: readonly [number, number, number]): number {
-  return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
-}
+const DAY_LUMA = SKY_ANCHORS[0].luma;
 
 // 0 at night (no veiling, full contrast against a dark sky) to 1 in full daylight (sky luminance
 // swamps the Moon's own tint). Linear in luma rather than sun elevation directly, so it follows
 // the brightness curve instead of re-deriving twilight bands.
 function skyBrightnessFraction(sunElevDeg: number): number {
-  const currentLuma = luma(hexToRgb(skyBackgroundForElevation(sunElevDeg)));
+  const currentLuma = skyLumaForElevation(sunElevDeg);
   return Math.max(0, Math.min(1, (currentLuma - NIGHT_LUMA) / (DAY_LUMA - NIGHT_LUMA)));
-}
-
-function hexToRgb(hex: string): [number, number, number] {
-  return [
-    Number.parseInt(hex.slice(1, 3), 16),
-    Number.parseInt(hex.slice(3, 5), 16),
-    Number.parseInt(hex.slice(5, 7), 16),
-  ];
 }
 
 /**

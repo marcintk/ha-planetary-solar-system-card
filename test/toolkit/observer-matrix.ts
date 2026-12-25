@@ -37,7 +37,11 @@ export const isPlaceholder = (v: number): boolean => Number.isNaN(v);
 
 export type SiteKey = "Quito" | "Denton" | "Montevideo" | "Kraków" | "Trondheim" | "Ushuaia";
 export type DateKey =
-  "equinox" | "juneSolstice" | "decSolstice" | "ordinaryWinter" | "ordinaryLate";
+  | "equinox"
+  | "juneSolstice"
+  | "decSolstice"
+  | "ordinaryWinter"
+  | "ordinaryLate";
 
 /**
  * Six observers, equator → sub-arctic, both hemispheres — the superset of every site the suites

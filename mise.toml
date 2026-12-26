@@ -11,10 +11,6 @@ npm_config_cache = "{{config_root}}/target/npm-cache"
 # repeated first. Then: every run's temp dirs, and the root placeholders the Claude Code sandbox mounts.
 stryker_ignore = ".claude,coverage,dist,docs,reports,target,.stryker-tmp,/.bash_profile,/.bashrc,/.gitconfig,/.gitmodules,/.idea,/.mcp.json,/.profile,/.ripgreprc,/.vscode,/.zprofile,/.zshrc"
 
-[tasks.install]
-description = "install npm dependencies exactly as locked"
-run = "npm ci"
-
 # Dependencies. Arguments after deps-add, deps-remove and deps-list are passed on to npm.
 [tasks.deps-add]
 description = "add or upgrade npm packages (-D for a devDependency)"
@@ -26,6 +22,7 @@ run = "npm uninstall"
 
 [tasks.deps-install]
 description = "install npm dependencies exactly as locked"
+alias = "install"
 run = "npm ci"
 
 [tasks.deps-list]

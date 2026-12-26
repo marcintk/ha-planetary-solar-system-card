@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { globSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import nodeResolve from "@rollup/plugin-node-resolve";
 import terser from "@rollup/plugin-terser";
 
@@ -18,6 +19,7 @@ const cssAsString = {
 
 // TypeScript 7 has no compiler API for a rollup plugin to call, so the tsc CLI compiles first.
 const tscOutDir = "node_modules/.cache/tsc";
+const tscBin = fileURLToPath(new URL("node_modules/typescript/bin/tsc", import.meta.url));
 const tsc = {
   name: "tsc",
   buildStart() {
@@ -25,8 +27,18 @@ const tsc = {
       this.addWatchFile(file);
     }
     execFileSync(
-      "tsc",
-      ["-p", "tsconfig.json", "--noEmit", "false", "--rootDir", "src", "--outDir", tscOutDir],
+      process.execPath,
+      [
+        tscBin,
+        "-p",
+        "tsconfig.json",
+        "--noEmit",
+        "false",
+        "--rootDir",
+        "src",
+        "--outDir",
+        tscOutDir,
+      ],
       { stdio: "inherit" }
     );
   },

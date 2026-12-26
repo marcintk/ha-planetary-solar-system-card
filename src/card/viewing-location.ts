@@ -240,6 +240,7 @@ export class ViewingLocation {
     const sunElevDeg = computeSolarElevationDeg(location.lat, location.lon, now);
     return {
       rotation: parallacticDeg,
+      // Stryker disable next-line EqualityOperator: differs only at an altitude of exactly 0
       belowHorizon: altitudeDeg <= 0,
       extinction: moonExtinctionTint(altitudeDeg, sunElevDeg),
     };

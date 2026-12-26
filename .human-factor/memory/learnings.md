@@ -13,3 +13,9 @@
 - Do not run mutation tasks in parallel while `.human-factor` is missing from `stryker_ignore` in
   `mise.toml`. Stryker copies `.human-factor/scratch` and can crash with ENOENT when parallel
   sealers change it mid-copy (#339).
+- Do not add a tool or plugin that calls the `typescript` package's JS API (such as
+  `@rollup/plugin-typescript`); run the `tsc` CLI as a subprocess instead. TypeScript 7 has no
+  classic JS API, so such tools crash (rollup/plugins#2016, #347).
+- Add, remove and inspect npm packages with the `mise run deps-*` tasks, not bare `npm`. The tasks
+  run with the repo-local npm cache from `mise.toml`, while an `npm ci` using `~/.npm` failed in the
+  sandbox and left `node_modules` empty (#347).

@@ -3,15 +3,36 @@ node = "26"
 
 [env]
 _.path = ["{{config_root}}/node_modules/.bin"]
+# The Claude Code sandbox does not let npm write ~/.npm.
+npm_config_cache = "{{config_root}}/target/npm-cache"
 
 [vars]
 # What Stryker must not copy. The flag replaces ignorePatterns in stryker.config.json, so its entries are
 # repeated first. Then: every run's temp dirs, and the root placeholders the Claude Code sandbox mounts.
 stryker_ignore = ".claude,coverage,dist,docs,reports,target,.stryker-tmp,/.bash_profile,/.bashrc,/.gitconfig,/.gitmodules,/.idea,/.mcp.json,/.profile,/.ripgreprc,/.vscode,/.zprofile,/.zshrc"
 
-[tasks.install]
+# Dependencies. Arguments after deps-add, deps-remove and deps-list are passed on to npm.
+[tasks.deps-add]
+description = "add or upgrade npm packages (-D for a devDependency)"
+run = "npm install"
+
+[tasks.deps-remove]
+description = "remove npm packages"
+run = "npm uninstall"
+
+[tasks.deps-install]
 description = "install npm dependencies exactly as locked"
+alias = "install"
 run = "npm ci"
+
+[tasks.deps-list]
+description = "list installed npm packages"
+run = "npm ls"
+
+[tasks.deps-info]
+description = "published versions, dist-tags and peer dependencies of a package"
+usage = 'arg "<package>" help="package name, optionally @version"'
+run = 'npm view "$usage_package" versions dist-tags peerDependencies'
 
 [tasks.build]
 description = "bundle src/ into dist/card.js"

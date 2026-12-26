@@ -17,8 +17,3 @@ updates:
       npm-security:
         applies-to: security-updates
         patterns: ["*"]
-    # @rollup/plugin-typescript does not support TypeScript 7
-    # (https://github.com/rollup/plugins/issues/2016); remove once that is solved.
-    ignore:
-      - dependency-name: typescript
-        update-types: ["version-update:semver-major"]

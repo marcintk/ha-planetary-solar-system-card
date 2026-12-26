@@ -128,8 +128,8 @@ export interface SourceSpec {
   debugRow: { url: DebugRowId; img: DebugRowId };
   /**
    * Whether the tile shows the body in the observer's own sky rather than geocentric. The sky
-   * tile rotates its frame by the parallactic angle, tints it by the local day/night, hides the
-   * image entirely below the horizon, and always circle-crops (a rotated square crop would show
+   * tile rotates its frame by the parallactic angle, can tint it by the Moon's altitude, hides
+   * the image entirely below the horizon, and always circle-crops (a rotated square crop would show
    * the source JPEG's own black canvas at every angle but the right ones).
    */
   skyFrame: boolean;

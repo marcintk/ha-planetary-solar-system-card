@@ -213,19 +213,11 @@ export class SolarViewCard extends LitElement {
                       @error=${this._onImageLoadError}
                     />
                     ${
-                      panelSky
+                      panelSky && this._mymoonTint
                         ? html`<div
-                              class="image-view-tint"
-                              style=${`background: ${panelSky.background}`}
-                            ></div>
-                            ${
-                              this._mymoonTint
-                                ? html`<div
-                                    class="image-view-tint"
-                                    style=${`background: ${panelSky.extinction}`}
-                                  ></div>`
-                                : nothing
-                            }`
+                            class="image-view-tint"
+                            style=${`background: ${panelSky.extinction}`}
+                          ></div>`
                         : nothing
                     }`
             }
@@ -318,11 +310,6 @@ export class SolarViewCard extends LitElement {
    * every other tile; the tile stays clickable either way, and the full-screen view carries the
    * same message rather than falling back to the geocentric frame — a view the observer
    * explicitly asked for their own sky is the wrong place to answer with someone else's.
-   *
-   * The sky's day/twilight/night color washes over the Moon photo itself (a
-   * .gallery-thumb-tint layer, mix-blend-mode: color) rather than filling the tile behind it —
-   * there's no image to wash it onto below the horizon, so the tile is plain black then, same
-   * as every other empty/loading tile, instead of a flat color swatch with nothing on it.
    */
   private _renderGalleryTile(
     source: ImageSource,
@@ -352,19 +339,11 @@ export class SolarViewCard extends LitElement {
               @error=${source === "sun" ? this._onSunThumbError : undefined}
             />
             ${
-              sky
+              sky && this._mymoonTint
                 ? html`<div
                     class="gallery-thumb-tint"
-                    style=${`${discStyleValue}; background: ${sky.background}`}
-                  ></div>
-                  ${
-                    this._mymoonTint
-                      ? html`<div
-                          class="gallery-thumb-tint"
-                          style=${`${discStyleValue}; background: ${sky.extinction}`}
-                        ></div>`
-                      : nothing
-                  }`
+                    style=${`${discStyleValue}; background: ${sky.extinction}`}
+                  ></div>`
                 : nothing
             }`
       }
@@ -381,9 +360,7 @@ export class SolarViewCard extends LitElement {
    * square like every other source's, unlike the thumbnail (which always circle-crops, see
    * discStyle()); only the rotated image inside it, not the frame's own shape, follows the
    * observer's orientation. Its own background is plain black (card-styles.ts), same as every
-   * other panel — the day/twilight/night sky wash and the Moon's own altitude-extinction tint
-   * (#178) both paint as .image-view-tint overlays on top of the photo instead, same two-layer
-   * shape as the thumbnail's .gallery-thumb-tint pair (see _renderGalleryTile).
+   * other panel.
    */
   private _panelFrameStyle(): string | typeof nothing {
     return this._heightStyle || nothing;

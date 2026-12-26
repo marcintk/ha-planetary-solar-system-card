@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   moonExtinctionTint,
-  skyBackgroundForElevation,
+  skyLumaForElevation,
   ViewingLocation,
 } from "../../../src/card/viewing-location.js";
 import { DATES, MATRIX, SITES } from "../../toolkit/observer-matrix.js";
@@ -37,6 +37,25 @@ describe("ViewingLocation", () => {
       ).toBe(true);
       expect(location.name).toBe("Greater London");
     });
+
+    it.each([
+      ["latitude", 52],
+      ["longitude", 1],
+      ["time_zone", "Europe/Paris"],
+    ])("reports a change when only %s moves", (field, value) => {
+      const location = new ViewingLocation();
+      location.update(LONDON);
+      expect(location.update({ config: { ...LONDON.config, [field]: value } })).toBe(true);
+    });
+
+    it.each([{ latitude: 10 }, { longitude: 20 }])(
+      "has no location with only half a coordinate: %o",
+      (config) => {
+        const location = new ViewingLocation();
+        location.update({ config });
+        expect(location.data).toBeNull();
+      }
+    );
 
     it("treats a hass object with no config as no location at all", () => {
       const location = new ViewingLocation();
@@ -85,6 +104,12 @@ describe("ViewingLocation", () => {
       expect(location.hemisphere).toBe("south");
     });
 
+    it("reads north on the equator itself", () => {
+      const location = new ViewingLocation();
+      location.update({ config: { latitude: 0, longitude: 20 } });
+      expect(location.hemisphere).toBe("north");
+    });
+
     it("follows the configured override, not HA's own latitude", () => {
       const location = new ViewingLocation();
       location.update(LONDON);
@@ -94,14 +119,13 @@ describe("ViewingLocation", () => {
   });
 
   describe("skyFrame", () => {
-    // Geocentric and unlit is the honest frame to show when there is no observer to rotate or
-    // light for — not a rotation of zero that happens to look deliberate.
-    it("returns the geocentric frame on black with no location known", () => {
+    // Geocentric and untinted is the honest frame to show when there is no observer to rotate or
+    // redden for — not a rotation of zero that happens to look deliberate.
+    it("returns the untinted geocentric frame with no location known", () => {
       const location = new ViewingLocation();
       expect(location.skyFrame(new Date("2026-03-05T12:00:00Z"))).toEqual({
         rotation: 0,
         belowHorizon: false,
-        background: "#000",
         extinction: "rgba(0, 0, 0, 0)",
       });
     });
@@ -112,40 +136,6 @@ describe("ViewingLocation", () => {
       const frame = location.skyFrame(new Date("2026-03-05T22:00:00Z"));
       expect(frame.rotation).not.toBe(0);
       expect(Math.abs(frame.rotation)).toBeLessThanOrEqual(180);
-    });
-
-    it("backs a daytime sky with the day wash and a night one with black", () => {
-      const location = new ViewingLocation();
-      location.update(LONDON);
-      expect(location.skyFrame(new Date("2026-06-21T12:00:00Z")).background).toBe("#d0d0d0");
-      expect(location.skyFrame(new Date("2026-12-21T00:00:00Z")).background).toBe("#06050a");
-    });
-
-    it("interpolates continuously across a twilight band rather than snapping", () => {
-      // -3deg sits midway inside Civil Twilight (-0.8333 to -6): must land strictly between the
-      // Day and Civil Twilight anchors, not equal either one as a hard-cutoff lookup would.
-      const mid = skyBackgroundForElevation(-3);
-      expect(mid).not.toBe("#d0d0d0");
-      expect(mid).not.toBe("#8a6142");
-    });
-
-    it("reaches each anchor color exactly at its own boundary elevation", () => {
-      expect(skyBackgroundForElevation(10)).toBe("#d0d0d0");
-      expect(skyBackgroundForElevation(-6)).toBe("#8a6142");
-      expect(skyBackgroundForElevation(-12)).toBe("#3a4a6b");
-      expect(skyBackgroundForElevation(-18)).toBe("#2a1f42");
-      expect(skyBackgroundForElevation(-30)).toBe("#06050a");
-    });
-
-    // #177: mix-blend-mode: color takes hue/saturation from the tint layer and no-ops on an
-    // achromatic (R === G === B) top layer, so a pure-black night anchor silently disabled the
-    // night tint. The plateau color below -18deg must carry some hue to actually blend.
-    it("keeps the night plateau chromatic so mix-blend-mode: color can still tint it", () => {
-      const night = skyBackgroundForElevation(-30);
-      const r = Number.parseInt(night.slice(1, 3), 16);
-      const g = Number.parseInt(night.slice(3, 5), 16);
-      const b = Number.parseInt(night.slice(5, 7), 16);
-      expect(new Set([r, g, b]).size).toBeGreaterThan(1);
     });
 
     it("reports the Moon below the horizon without treating it as a failure", () => {
@@ -162,9 +152,38 @@ describe("ViewingLocation", () => {
     });
   });
 
+  // Expected lumas are 0.299r + 0.587g + 0.114b of each anchor's sky colour, worked by hand.
+  describe("skyLumaForElevation", () => {
+    it.each([
+      [-0.8333, 208], // Day, at sunset
+      [-6, 105.725], // Civil Twilight
+      [-12, 72.978], // Nautical Twilight
+      [-18, 38.279], // Astronomical Twilight
+    ])("reaches the anchor luma at %s deg", (elevDeg, luma) => {
+      expect(skyLumaForElevation(elevDeg)).toBeCloseTo(luma, 3);
+    });
+
+    it.each([
+      [-3.41665, 156.8625],
+      [-9, 89.3515],
+      [-15, 55.6285],
+    ])("interpolates linearly between anchors at %s deg", (elevDeg, luma) => {
+      expect(skyLumaForElevation(elevDeg)).toBeCloseTo(luma, 3);
+    });
+
+    it("holds the day luma above sunset", () => {
+      expect(skyLumaForElevation(10)).toBeCloseTo(208, 3);
+    });
+
+    it("drops to the night luma below -18 deg", () => {
+      expect(skyLumaForElevation(-18.01)).toBeCloseTo(5.869, 3);
+      expect(skyLumaForElevation(-30)).toBeCloseTo(5.869, 3);
+    });
+  });
+
   // #178: real moonlight reddens/dims near the horizon from crossing more atmosphere
   // (extinction) — the tint's *hue* is driven by the Moon's own altitude, not the Sun's, so it's
-  // a second overlay rather than a replacement for skyBackgroundForElevation. But its visible
+  // the only colour layer on the sky photo. But its visible
   // *strength* isn't fully independent of the Sun: a bright sky washes the same tint out
   // (contrast fade, tested below), so a night-sky sunElevDeg is used here to isolate the
   // altitude-only behavior these tests are about.
@@ -197,6 +216,11 @@ describe("ViewingLocation", () => {
       expect(strengthOf(moonExtinctionTint(22, NIGHT_SUN_DEG))).toBeLessThan(0.05);
     });
 
+    // Kasten & Young airmass at 5deg is 10.306, so 1 - exp(-0.004 * 9.306^2) = 0.29.
+    it("follows the airmass curve at a low altitude", () => {
+      expect(moonExtinctionTint(5, NIGHT_SUN_DEG)).toBe("rgba(255, 102, 26, 0.29)");
+    });
+
     it("clamps rather than going negative below the horizon", () => {
       expect(moonExtinctionTint(-10, NIGHT_SUN_DEG)).toBe("rgba(255, 102, 26, 1.00)");
     });
@@ -214,9 +238,23 @@ describe("ViewingLocation", () => {
     });
 
     it("leaves the tint untouched at true night regardless of exact sun angle", () => {
-      // Below the -18deg anchor the sky wash is already a flat plateau, so the fade must be too.
+      // Below -18deg the sky is as dark as it gets, so the fade must be flat too.
       expect(moonExtinctionTint(2, -19)).toBe(moonExtinctionTint(2, -25));
     });
+  });
+});
+
+// The anchor and tint tables are built when the module loads, so load it again inside a test.
+describe("viewing-location lookup tables", () => {
+  it("builds the sky anchors and the tint colour on load", async () => {
+    vi.resetModules();
+    const fresh = await import("../../../src/card/viewing-location.js");
+    const elevations = [10, -3.41665, -6, -9, -12, -15, -18];
+    const lumas = [208, 156.8625, 105.725, 89.3515, 72.978, 55.6285, 38.279];
+    elevations.forEach((elevDeg, i) => {
+      expect(fresh.skyLumaForElevation(elevDeg)).toBeCloseTo(lumas[i] as number, 3);
+    });
+    expect(fresh.moonExtinctionTint(0, -20)).toBe("rgba(255, 102, 26, 1.00)");
   });
 });
 
@@ -224,7 +262,6 @@ describe("ViewingLocation", () => {
 // only — but every canonical place and time must produce a well-formed frame, and both
 // horizon states must be reachable across a day.
 describe("ViewingLocation over the shared matrix", () => {
-  const HEX = /^#[0-9a-f]{6}$/i;
   const RGBA = /^rgba\(\d+, \d+, \d+, [\d.]+\)$/;
 
   it.each(Object.keys(SITES) as (keyof typeof SITES)[])(
@@ -247,7 +284,6 @@ describe("ViewingLocation over the shared matrix", () => {
       const frame = location.skyFrame(new Date(base + hour * 3600000));
       expect(Number.isFinite(frame.rotation)).toBe(true);
       expect(Math.abs(frame.rotation)).toBeLessThanOrEqual(180);
-      expect(frame.background).toMatch(HEX);
       expect(frame.extinction).toMatch(RGBA);
       expect(typeof frame.belowHorizon).toBe("boolean");
     }

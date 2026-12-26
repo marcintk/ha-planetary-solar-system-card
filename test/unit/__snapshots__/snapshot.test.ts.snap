@@ -128,11 +128,9 @@ exports[`cardStyles > matches snapshot 1`] = `
     cursor: pointer;
     display: block;
   }
-  /* The sky-elevation wash and #178's Moon altitude-extinction tint, same mix-blend-mode: color
-     trick as .gallery-thumb-tint but sized to the whole square frame rather than clipped to a
-     disc — the panel image has no circle crop to match (see discStyle()). Two stacked layers,
-     same order as the thumbnail: wash always on, extinction on top of it when
-     gallery.mymoon_tint is enabled (see card.ts). */
+  /* #178's Moon altitude-extinction tint, same mix-blend-mode: color trick as
+     .gallery-thumb-tint but sized to the whole square frame rather than clipped to a disc —
+     the panel image has no circle crop to match (see discStyle()). */
   .image-view-tint {
     position: absolute;
     inset: 0;
@@ -222,13 +220,11 @@ exports[`cardStyles > matches snapshot 1`] = `
     object-fit: cover;
     display: block;
   }
-  /* The sky tile's day/twilight/night color, washed over the photo itself rather than filling
-     the tile behind it — a flat colored square reads oddly once the Moon disc is gone (below
-     horizon, nothing to wash), so the color only ever shows up attached to the Moon that's
-     wearing it. mix-blend-mode: color keeps the photo's own luminance (the phase's lit/dark
-     shape stays legible) while replacing its hue/saturation with the overlay's — the same
-     shape and clip-path/transform as the image underneath it, so the tint never spills past
-     the disc's own edge. Pointer-events: none so it doesn't steal the tile's click. */
+  /* The sky tile's Moon extinction tint. mix-blend-mode: color keeps the photo's own
+     luminance (the phase's lit/dark shape stays legible) while replacing its hue/saturation
+     with the overlay's — the same shape and clip-path/transform as the image underneath it,
+     so the tint never spills past the disc's own edge. Pointer-events: none so it doesn't
+     steal the tile's click. */
   .gallery-thumb-tint {
     position: absolute;
     inset: 0;

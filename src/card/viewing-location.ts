@@ -2,58 +2,39 @@ import { getMoonSkyAngles } from "../astronomy/parallactic.js";
 import { computeSolarElevationDeg, SUNSET_ELEVATION_DEG } from "../astronomy/solar-position.js";
 import type { HASSConfig, Hemisphere, LocationData } from "../types.js";
 
-// The sky tile's backdrop, anchored at the same elevation boundaries as getSkyMode()'s bands.
-// Solid colors, not the visibility cone's translucent tints (CONE_DAY etc., see
-// renderer/observer.ts) — the cone is designed to sit as a faint wash over the SVG view, but a
-// tile-sized backdrop needs to read as "day" or "night" at a glance rather than disappear
-// against the card background. Interpolated linearly between neighbors (skyBackgroundForElevation)
-// rather than snapped by band name — a real sky doesn't jump hue the instant the Sun crosses
-// -6 deg, so a hard lookup read as a visible seam at each boundary.
-type SkyAnchor = { elevDeg: number; rgb: readonly [number, number, number] };
+// Sky brightness curve, anchored at the same elevation boundaries as getSkyMode()'s bands.
+// Interpolated linearly between neighbors rather than snapped by band name — a real sky doesn't
+// jump in brightness the instant the Sun crosses -6 deg.
+type SkyAnchor = { elevDeg: number; luma: number };
 const SKY_ANCHORS: readonly [SkyAnchor, ...SkyAnchor[]] = [
-  { elevDeg: SUNSET_ELEVATION_DEG, rgb: [0xd0, 0xd0, 0xd0] }, // Day
-  { elevDeg: -6, rgb: [0x8a, 0x61, 0x42] }, // Civil Twilight
-  { elevDeg: -12, rgb: [0x3a, 0x4a, 0x6b] }, // Nautical Twilight
-  { elevDeg: -18, rgb: [0x2a, 0x1f, 0x42] }, // Astronomical Twilight
+  { elevDeg: SUNSET_ELEVATION_DEG, luma: 208 }, // Day
+  { elevDeg: -6, luma: 105.725 }, // Civil Twilight
+  { elevDeg: -12, luma: 72.978 }, // Nautical Twilight
+  { elevDeg: -18, luma: 38.279 }, // Astronomical Twilight
 ];
 
-// #177: mix-blend-mode: color (.gallery-thumb-tint) takes hue/saturation from this backdrop and
-// luminosity from the photo underneath — an achromatic (R===G===B) backdrop has no hue/saturation
-// to give, so it silently no-ops instead of darkening. Astronomical Twilight's own hue, scaled
-// near-black, keeps the plateau reading as "night" while staying chromatic enough to blend.
-const NIGHT_RGB: readonly [number, number, number] = [0x06, 0x05, 0x0a];
-
-function toHex(channel: number): string {
-  return Math.round(channel).toString(16).padStart(2, "0");
-}
+const NIGHT_LUMA = 5.869;
 
 // Below -18 deg the Sun is far enough down that astronomical twilight has already given way to
 // true night — a real, physically-defined boundary (unlike the twilight steps above it), so it
 // stays a flat plateau rather than another interpolation zone.
-export function skyBackgroundForElevation(elevDeg: number): string {
+export function skyLumaForElevation(elevDeg: number): number {
   let hi = SKY_ANCHORS[0];
-  if (elevDeg >= hi.elevDeg) return rgbToHex(hi.rgb);
+  const elev = Math.min(elevDeg, hi.elevDeg);
 
   for (const lo of SKY_ANCHORS.slice(1)) {
-    if (elevDeg >= lo.elevDeg) {
-      const t = (hi.elevDeg - elevDeg) / (hi.elevDeg - lo.elevDeg);
-      const [hiR, hiG, hiB] = hi.rgb;
-      const [loR, loG, loB] = lo.rgb;
-      return rgbToHex([hiR + t * (loR - hiR), hiG + t * (loG - hiG), hiB + t * (loB - hiB)]);
+    if (elev >= lo.elevDeg) {
+      const t = (hi.elevDeg - elev) / (hi.elevDeg - lo.elevDeg);
+      return hi.luma + t * (lo.luma - hi.luma);
     }
     hi = lo;
   }
-  return rgbToHex(NIGHT_RGB);
-}
-
-function rgbToHex(rgb: readonly [number, number, number]): string {
-  return `#${toHex(rgb[0])}${toHex(rgb[1])}${toHex(rgb[2])}`;
+  return NIGHT_LUMA;
 }
 
 // #178: a rising/setting Moon looks orange/red from crossing more atmosphere near the horizon
 // (extinction) — a different phenomenon from twilight color: the tint itself is driven by the
-// Moon's own altitude, not the Sun's, and composes with skyBackgroundForElevation as a second
-// overlay rather than replacing it. Its visible *strength* isn't fully independent of the Sun
+// Moon's own altitude, not the Sun's. Its visible *strength* isn't fully independent of the Sun
 // though — see the contrast-fade comment below moonExtinctionTint's ramp coefficient.
 const MOON_EXTINCTION_RGB: readonly [number, number, number] = [0xff, 0x66, 0x1a];
 
@@ -92,30 +73,15 @@ const EXTINCTION_RAMP_COEFFICIENT = 0.004;
 // vivid on a dark background and washed-out on a white one. Both effects fade the *visible*
 // strength of the true tint toward the sky's own brightness, they don't change the tint itself —
 // which is why this multiplies the strength computed above rather than feeding into it.
-//
-// Reuses the same day/night luma extremes as the sky wash rather than a second calibrated curve:
-// the two washes already agree on what "day" and "night" brightness mean, so the fade should too.
-const DAY_LUMA = luma(SKY_ANCHORS[0].rgb);
-const NIGHT_LUMA = luma(NIGHT_RGB);
 
-function luma(rgb: readonly [number, number, number]): number {
-  return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
-}
+const DAY_LUMA = SKY_ANCHORS[0].luma;
 
 // 0 at night (no veiling, full contrast against a dark sky) to 1 in full daylight (sky luminance
-// swamps the Moon's own tint). Linear in luma rather than sun elevation directly, so it tracks
-// the same brightness the sky wash itself already renders instead of re-deriving twilight bands.
+// swamps the Moon's own tint). Linear in luma rather than sun elevation directly, so it follows
+// the brightness curve instead of re-deriving twilight bands.
 function skyBrightnessFraction(sunElevDeg: number): number {
-  const currentLuma = luma(hexToRgb(skyBackgroundForElevation(sunElevDeg)));
+  const currentLuma = skyLumaForElevation(sunElevDeg);
   return Math.max(0, Math.min(1, (currentLuma - NIGHT_LUMA) / (DAY_LUMA - NIGHT_LUMA)));
-}
-
-function hexToRgb(hex: string): [number, number, number] {
-  return [
-    Number.parseInt(hex.slice(1, 3), 16),
-    Number.parseInt(hex.slice(3, 5), 16),
-    Number.parseInt(hex.slice(5, 7), 16),
-  ];
 }
 
 /**
@@ -162,8 +128,6 @@ export interface SkyFrame {
   rotation: number;
   /** True when the Earth is in the way from here, so there is no Moon to show. */
   belowHorizon: boolean;
-  /** What the sky itself looks like right now, whether or not the Moon is up. */
-  background: string;
   /** How much the Moon's own altitude should redden/dim it right now — see moonExtinctionTint(). */
   extinction: string;
 }
@@ -244,23 +208,20 @@ export class ViewingLocation {
   // and north is the same default the card starts at. (The card used to cache the last
   // hemisphere it saw, so losing the location mid-session kept the old seasons on screen.)
   get hemisphere(): Hemisphere {
-    const lat = this.data?.lat;
-    return lat != null && lat < 0 ? "south" : "north";
+    return (this.data?.lat ?? 0) < 0 ? "south" : "north";
   }
 
   /**
    * How the Moon hangs in this observer's sky at `now`.
    *
-   * Returns null-safe defaults when no location is known yet: an unrotated frame on the
-   * default black backdrop is the geocentric one, which is the honest thing to show when
-   * there is no observer to rotate or light for.
+   * Returns null-safe defaults when no location is known yet: an unrotated, untinted frame is
+   * the geocentric one, which is the honest thing to show when there is no observer to rotate
+   * or tint for.
    *
    * "Below horizon" isn't a failure — it means the Earth is in the way from here, which is
    * true on roughly half of any given hour's worth of nights, at every latitude, because the
    * Moon keeps its own hours rather than the Sun's — but it does mean there's nothing to show:
-   * the caller leaves the image out rather than rendering a Moon that isn't in the sky. The
-   * backdrop answers a separate question, what the sky itself looks like right now, so it's
-   * still lit correctly either way.
+   * the caller leaves the image out rather than rendering a Moon that isn't in the sky.
    *
    * `now` is passed in rather than read here, so one render paints the tile, its tint and the
    * full-screen panel from a single instant instead of three slightly different ones.
@@ -271,7 +232,6 @@ export class ViewingLocation {
       return {
         rotation: 0,
         belowHorizon: false,
-        background: "#000",
         extinction: "rgba(0, 0, 0, 0)",
       };
     }
@@ -280,8 +240,8 @@ export class ViewingLocation {
     const sunElevDeg = computeSolarElevationDeg(location.lat, location.lon, now);
     return {
       rotation: parallacticDeg,
+      // Stryker disable next-line EqualityOperator: differs only at an altitude of exactly 0
       belowHorizon: altitudeDeg <= 0,
-      background: skyBackgroundForElevation(sunElevDeg),
       extinction: moonExtinctionTint(altitudeDeg, sunElevDeg),
     };
   }

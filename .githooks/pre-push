@@ -1,2 +1,2 @@
 #!/bin/sh
-mise run check
+mise run pre-push

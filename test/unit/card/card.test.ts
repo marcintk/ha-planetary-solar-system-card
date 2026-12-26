@@ -73,7 +73,7 @@ describe("SolarViewCard behaviour", () => {
       clickButton(card, "gallery");
       expect($(card, ".gallery").className).toBe("gallery gallery-overlay");
       expect(tile(card, "mymoon").classList.contains("gallery-thumb-circle")).toBe(false);
-      expect($$(card, ".gallery-thumb-tint")).toHaveLength(1);
+      expect($$(card, ".gallery-thumb-tint")).toHaveLength(0);
     });
 
     it("starts on the automatic theme and square tiles", () => {
@@ -404,26 +404,21 @@ describe("SolarViewCard behaviour", () => {
       expect(tile(card, "moon").querySelector("img").style.clipPath).toContain("inset(");
     });
 
-    it("rotates and tints only the sky tile", () => {
+    it("rotates only the sky tile and adds no sky colour layer", () => {
       const { card, frame } = mountWithMoon(false, config);
       const sky = tile(card, "mymoon");
       const rotate = `rotate(${frame.rotation.toFixed(1)}deg)`;
       expect(sky.querySelector("img").style.transform).toContain(rotate);
       expect(tile(card, "moon").querySelector("img").style.transform).not.toContain("rotate");
-      const tints = sky.querySelectorAll(".gallery-thumb-tint");
-      expect(tints).toHaveLength(1);
-      const style = tints[0].getAttribute("style");
-      expect(style).toBe(
-        `${sky.querySelector("img").getAttribute("style")}; background: ${frame.background}`
-      );
+      expect(sky.querySelectorAll(".gallery-thumb-tint")).toHaveLength(0);
     });
 
     it("adds the extinction tint with mymoon_tint", () => {
       const { card, frame } = mountWithMoon(false, { gallery: { mymoon_tint: true } });
       const sky = tile(card, "mymoon");
       const tints = sky.querySelectorAll(".gallery-thumb-tint");
-      expect(tints).toHaveLength(2);
-      expect(tints[1].getAttribute("style")).toBe(
+      expect(tints).toHaveLength(1);
+      expect(tints[0].getAttribute("style")).toBe(
         `${sky.querySelector("img").getAttribute("style")}; background: ${frame.extinction}`
       );
     });
@@ -484,16 +479,13 @@ describe("SolarViewCard behaviour", () => {
       expect($(card, "#solar-view").className).toBe("");
     });
 
-    it("rotates and tints the sky panel", () => {
+    it("rotates the sky panel and adds no colour layer", () => {
       const { card, frame } = mountWithMoon(false, config);
       tile(card, "mymoon").click();
       expect($(card, "#image-view").getAttribute("style")).toBe(
         `transform: rotate(${frame.rotation.toFixed(1)}deg)`
       );
-      const tints = $$(card, ".image-view-tint");
-      expect(tints.map((t) => t.getAttribute("style"))).toEqual([
-        `background: ${frame.background}`,
-      ]);
+      expect($$(card, ".image-view-tint")).toHaveLength(0);
     });
 
     it("adds the extinction tint to the sky panel with mymoon_tint", () => {
@@ -502,7 +494,6 @@ describe("SolarViewCard behaviour", () => {
       });
       tile(card, "mymoon").click();
       expect($$(card, ".image-view-tint").map((t) => t.getAttribute("style"))).toEqual([
-        `background: ${frame.background}`,
         `background: ${frame.extinction}`,
       ]);
     });

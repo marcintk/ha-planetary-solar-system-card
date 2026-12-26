@@ -54,6 +54,6 @@ jobs:
             dist/card.js
             dist/card.js.sigstore.json
             dist/card.js.intoto.jsonl
-          generate_release_notes: true
+          generate_release_notes: false
           draft: true # always a draft — a human publishes from the Releases UI after review
           prerelease: ${{ contains(github.ref_name, '-') }}

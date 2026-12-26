@@ -1,7 +1,7 @@
 name: "Socket Firewall npm install"
 description: >
   Runs an npm command through Socket Firewall (free edition, no API key) so a malicious/typosquat
-  package can't install even between Dependabot's weekly runs.
+  package can't install even between Dependabot's runs.
 inputs:
   command:
     description: 'npm subcommand to run through sfw, e.g. "ci" or "install"'

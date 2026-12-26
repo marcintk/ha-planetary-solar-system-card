@@ -3,19 +3,22 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     groups:
-      actions-minor-patch:
+      actions-all:
         patterns: ["*"]
-        update-types: ["minor", "patch"]
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     groups:
-      npm-minor-patch:
+      npm-all:
         patterns: ["*"]
-        update-types: ["minor", "patch"]
       npm-security:
         applies-to: security-updates
         patterns: ["*"]
+    # @rollup/plugin-typescript does not support TypeScript 7
+    # (https://github.com/rollup/plugins/issues/2016); remove once that is solved.
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]

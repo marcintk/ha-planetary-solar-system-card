@@ -1,9 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  moonExtinctionTint,
-  skyLumaForElevation,
-  ViewingLocation,
-} from "../../../src/card/viewing-location.js";
+import { moonExtinctionTint, ViewingLocation } from "../../../src/card/viewing-location.js";
 import { DATES, MATRIX, SITES } from "../../toolkit/observer-matrix.js";
 
 const LONDON = {
@@ -152,109 +148,62 @@ describe("ViewingLocation", () => {
     });
   });
 
-  // Expected lumas are 0.299r + 0.587g + 0.114b of each anchor's sky colour, worked by hand.
-  describe("skyLumaForElevation", () => {
-    it.each([
-      [-0.8333, 208], // Day, at sunset
-      [-6, 105.725], // Civil Twilight
-      [-12, 72.978], // Nautical Twilight
-      [-18, 38.279], // Astronomical Twilight
-    ])("reaches the anchor luma at %s deg", (elevDeg, luma) => {
-      expect(skyLumaForElevation(elevDeg)).toBeCloseTo(luma, 3);
-    });
-
-    it.each([
-      [-3.41665, 156.8625],
-      [-9, 89.3515],
-      [-15, 55.6285],
-    ])("interpolates linearly between anchors at %s deg", (elevDeg, luma) => {
-      expect(skyLumaForElevation(elevDeg)).toBeCloseTo(luma, 3);
-    });
-
-    it("holds the day luma above sunset", () => {
-      expect(skyLumaForElevation(10)).toBeCloseTo(208, 3);
-    });
-
-    it("drops to the night luma below -18 deg", () => {
-      expect(skyLumaForElevation(-18.01)).toBeCloseTo(5.869, 3);
-      expect(skyLumaForElevation(-30)).toBeCloseTo(5.869, 3);
-    });
-  });
-
-  // #178: real moonlight reddens/dims near the horizon from crossing more atmosphere
-  // (extinction) — the tint's *hue* is driven by the Moon's own altitude, not the Sun's, so it's
-  // the only colour layer on the sky photo. But its visible
-  // *strength* isn't fully independent of the Sun: a bright sky washes the same tint out
-  // (contrast fade, tested below), so a night-sky sunElevDeg is used here to isolate the
-  // altitude-only behavior these tests are about.
+  // #178: real moonlight reddens near the horizon from crossing more atmosphere (extinction).
+  // A night-sky sunElevDeg isolates the altitude-only behavior.
   const NIGHT_SUN_DEG = -20;
-  const strengthOf = (rgba: string) => Number.parseFloat(rgba.split(",")[3]);
+  const channelsOf = (rgba: string) => (rgba.match(/\d+/g) ?? []).slice(0, 3).map(Number);
 
   describe("moonExtinctionTint", () => {
-    it("has no strength at the zenith", () => {
-      expect(moonExtinctionTint(90, NIGHT_SUN_DEG)).toBe("rgba(255, 102, 26, 0.00)");
+    it.each([
+      [90, "rgba(255, 255, 255, 1.00)"],
+      [22, "rgba(255, 252, 243, 1.00)"],
+      [10, "rgba(255, 246, 223, 1.00)"],
+      [5, "rgba(255, 236, 194, 1.00)"],
+      [0, "rgba(255, 188, 83, 1.00)"],
+      [-10, "rgba(255, 188, 83, 1.00)"],
+    ])("tints a night Moon at %s deg altitude as %s", (altitudeDeg, rgba) => {
+      expect(moonExtinctionTint(altitudeDeg, NIGHT_SUN_DEG)).toBe(rgba);
     });
 
-    it("is at full strength right at the horizon, against a night sky", () => {
-      expect(moonExtinctionTint(0, NIGHT_SUN_DEG)).toBe("rgba(255, 102, 26, 1.00)");
+    it("loses green and blue steadily as the Moon gets lower, keeping red full", () => {
+      const tints = [90, 45, 22, 10, 5, 2, 0].map((altitudeDeg) =>
+        channelsOf(moonExtinctionTint(altitudeDeg, NIGHT_SUN_DEG))
+      );
+      tints.slice(1).forEach(([red, green, blue], i) => {
+        const [, higherGreen, higherBlue] = tints[i] as number[];
+        expect(red).toBe(255);
+        expect(green).toBeLessThan(higherGreen as number);
+        expect(blue).toBeLessThan(higherBlue as number);
+      });
     });
 
-    it("weakens monotonically as altitude climbs, steeply near the horizon", () => {
-      const low = moonExtinctionTint(2, NIGHT_SUN_DEG);
-      const mid = moonExtinctionTint(10, NIGHT_SUN_DEG);
-      const high = moonExtinctionTint(30, NIGHT_SUN_DEG);
-      expect(strengthOf(low)).toBeGreaterThan(strengthOf(mid));
-      expect(strengthOf(mid)).toBeGreaterThan(strengthOf(high));
-      // A well-up Moon reads as essentially white: negligible strength by 30deg.
-      expect(strengthOf(high)).toBeLessThan(0.1);
+    const alphaOf = (rgba: string) => rgba.match(/([\d.]+)\)$/)?.[1];
+
+    it.each([-0.8333, 10])("is fully transparent with the Sun up, at %s deg", (sunElevDeg) => {
+      expect(alphaOf(moonExtinctionTint(2, sunElevDeg))).toBe("0.00");
     });
 
-    it("stays essentially white for a Moon at typical viewing altitude", () => {
-      // #178 originally shipped a curve that gave a real, well-up 22deg Moon roughly half
-      // strength — visibly red when real observers report it reading white. This is the
-      // regression test for that: a well-up Moon must stay close to colorless.
-      expect(strengthOf(moonExtinctionTint(22, NIGHT_SUN_DEG))).toBeLessThan(0.05);
+    it("holds full strength, unchanged, once the Sun is 6 deg or more below the horizon", () => {
+      const [atCivilDusk, deeper, night] = [-6, -12, -30].map((sunElevDeg) =>
+        moonExtinctionTint(2, sunElevDeg)
+      );
+      expect(alphaOf(atCivilDusk as string)).toBe("1.00");
+      expect(deeper).toBe(atCivilDusk);
+      expect(night).toBe(atCivilDusk);
     });
 
-    // Kasten & Young airmass at 5deg is 10.306, so 1 - exp(-0.004 * 9.306^2) = 0.29.
-    it("follows the airmass curve at a low altitude", () => {
-      expect(moonExtinctionTint(5, NIGHT_SUN_DEG)).toBe("rgba(255, 102, 26, 0.29)");
-    });
-
-    it("clamps rather than going negative below the horizon", () => {
-      expect(moonExtinctionTint(-10, NIGHT_SUN_DEG)).toBe("rgba(255, 102, 26, 1.00)");
-    });
-
-    // Contrast fade: the same low Moon reads weaker against a brighter sky, because the sky's
-    // own scattered light veils the tint (simultaneous contrast) rather than the Moon's true
-    // color actually changing.
-    it("fades a low Moon's tint toward zero as the sky brightens", () => {
-      const night = strengthOf(moonExtinctionTint(2, NIGHT_SUN_DEG));
-      const civilTwilight = strengthOf(moonExtinctionTint(2, -6));
-      const day = strengthOf(moonExtinctionTint(2, 10));
-      expect(night).toBeGreaterThan(civilTwilight);
-      expect(civilTwilight).toBeGreaterThan(day);
-      expect(day).toBe(0);
-    });
-
-    it("leaves the tint untouched at true night regardless of exact sun angle", () => {
-      // Below -18deg the sky is as dark as it gets, so the fade must be flat too.
-      expect(moonExtinctionTint(2, -19)).toBe(moonExtinctionTint(2, -25));
+    it("is part strength during civil twilight", () => {
+      expect(alphaOf(moonExtinctionTint(2, -3))).toBe("0.42");
     });
   });
 });
 
-// The anchor and tint tables are built when the module loads, so load it again inside a test.
-describe("viewing-location lookup tables", () => {
-  it("builds the sky anchors and the tint colour on load", async () => {
+// The tint constants are built when the module loads, so load it again inside a test.
+describe("viewing-location module constants", () => {
+  it("builds the tint colour and twilight fade on load", async () => {
     vi.resetModules();
     const fresh = await import("../../../src/card/viewing-location.js");
-    const elevations = [10, -3.41665, -6, -9, -12, -15, -18];
-    const lumas = [208, 156.8625, 105.725, 89.3515, 72.978, 55.6285, 38.279];
-    elevations.forEach((elevDeg, i) => {
-      expect(fresh.skyLumaForElevation(elevDeg)).toBeCloseTo(lumas[i] as number, 3);
-    });
-    expect(fresh.moonExtinctionTint(0, -20)).toBe("rgba(255, 102, 26, 1.00)");
+    expect(fresh.moonExtinctionTint(5, -3)).toBe("rgba(255, 236, 194, 0.42)");
   });
 });
 

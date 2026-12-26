@@ -23,4 +23,12 @@ describe("cardStyles", () => {
     expect(styleOf(".image-view-frame")?.display).toBe("none");
     expect(styleOf(".image-view-frame.visible")?.display).toBe("block");
   });
+
+  it.each([".gallery-thumb-tint", ".image-view-tint"])(
+    "blends the %s layer with multiply, so the black surround stays black",
+    async (selector) => {
+      const styleOf = await loadStyleOf();
+      expect(styleOf(selector)?.getPropertyValue("mix-blend-mode")).toBe("multiply");
+    }
+  );
 });

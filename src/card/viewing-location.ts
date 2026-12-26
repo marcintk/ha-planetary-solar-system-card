@@ -2,47 +2,15 @@ import { getMoonSkyAngles } from "../astronomy/parallactic.js";
 import { computeSolarElevationDeg, SUNSET_ELEVATION_DEG } from "../astronomy/solar-position.js";
 import type { HASSConfig, Hemisphere, LocationData } from "../types.js";
 
-// Sky brightness curve, anchored at the same elevation boundaries as getSkyMode()'s bands.
-// Interpolated linearly between neighbors rather than snapped by band name — a real sky doesn't
-// jump in brightness the instant the Sun crosses -6 deg.
-type SkyAnchor = { elevDeg: number; luma: number };
-const SKY_ANCHORS: readonly [SkyAnchor, ...SkyAnchor[]] = [
-  { elevDeg: SUNSET_ELEVATION_DEG, luma: 208 }, // Day
-  { elevDeg: -6, luma: 105.725 }, // Civil Twilight
-  { elevDeg: -12, luma: 72.978 }, // Nautical Twilight
-  { elevDeg: -18, luma: 38.279 }, // Astronomical Twilight
-];
+const CIVIL_DUSK_DEG = -6;
 
-const NIGHT_LUMA = 5.869;
+// Extra optical depth per airmass compared with red light.
+const GREEN_EXTINCTION_PER_AIRMASS = 0.037;
+const BLUE_EXTINCTION_PER_AIRMASS = 0.133;
 
-// Below -18 deg the Sun is far enough down that astronomical twilight has already given way to
-// true night — a real, physically-defined boundary (unlike the twilight steps above it), so it
-// stays a flat plateau rather than another interpolation zone.
-export function skyLumaForElevation(elevDeg: number): number {
-  let hi = SKY_ANCHORS[0];
-  const elev = Math.min(elevDeg, hi.elevDeg);
+// A visual choice, not physics: show less colour rather than more.
+const EXTINCTION_TINT_STRENGTH = 0.5;
 
-  for (const lo of SKY_ANCHORS.slice(1)) {
-    if (elev >= lo.elevDeg) {
-      const t = (hi.elevDeg - elev) / (hi.elevDeg - lo.elevDeg);
-      return hi.luma + t * (lo.luma - hi.luma);
-    }
-    hi = lo;
-  }
-  return NIGHT_LUMA;
-}
-
-// #178: a rising/setting Moon looks orange/red from crossing more atmosphere near the horizon
-// (extinction) — a different phenomenon from twilight color: the tint itself is driven by the
-// Moon's own altitude, not the Sun's. Its visible *strength* isn't fully independent of the Sun
-// though — see the contrast-fade comment below moonExtinctionTint's ramp coefficient.
-const MOON_EXTINCTION_RGB: readonly [number, number, number] = [0xff, 0x66, 0x1a];
-
-// A first version of this used `(1 - sin(altitude))^1.5`, calibrated only by eye against two
-// sample altitudes — it gave a real, well-up Moon at 22deg an alpha of 0.49, roughly half
-// strength, when a Moon that high actually reads as close to white. Replaced with a curve
-// grounded in the real physics of why a low Moon reddens at all.
-//
 // airmass(): Kasten & Young 1989 — how many atmospheres-worth of air a sightline crosses,
 // stated to stay accurate all the way to the horizon (unlike the naive secant `1/sin(altitude)`,
 // which diverges to infinity there instead of the true, refraction-limited ~38).
@@ -52,58 +20,32 @@ function airmass(altitudeDeg: number): number {
   return 1 / (Math.sin(altRad) + 0.50572 * (altDeg + 6.07995) ** -1.6364);
 }
 
-// A second version used `1 - exp(-k * (airmass - 1))` directly, k picked from a real published
-// differential-extinction coefficient (~0.15 mag/airmass) — physically grounded, but it still
-// overstated things: a Moon at 22deg (airmass 2.6) came out at 0.22 strength, a visible cast on
-// a Moon real observers report as reading white. The gap is that "magnitudes of physical
-// extinction" and "how much a UI overlay should visibly recolor a photo" aren't the same scale
-// — human color perception needs the airmass excess to build up well past the zenith baseline
-// before it reads as anything at all, then catches up fast right near the horizon. Squaring the
-// excess before the exponential is what buys that: it pushes the early/moderate range down much
-// harder than the plain linear version while keeping the same near-total saturation at the
-// horizon. The exponent is a perceptual calibration knob, not a cited constant the way the
-// airmass formula above is.
-const EXTINCTION_RAMP_COEFFICIENT = 0.004;
-
-// The extinction color above is the Moon's true tint — unaffected by the Sun's position, since
-// the reddening happens along the sightline to the Moon, not to the Sun. But how strongly that
-// true tint actually *reads* to an observer does depend on the Sun: a bright sky floods the same
-// sightline with scattered light (veiling luminance) and simultaneous-contrast perception further
-// desaturates a tinted object seen against a bright field — the same reason a red filter looks
-// vivid on a dark background and washed-out on a white one. Both effects fade the *visible*
-// strength of the true tint toward the sky's own brightness, they don't change the tint itself —
-// which is why this multiplies the strength computed above rather than feeding into it.
-
-const DAY_LUMA = SKY_ANCHORS[0].luma;
-
-// 0 at night (no veiling, full contrast against a dark sky) to 1 in full daylight (sky luminance
-// swamps the Moon's own tint). Linear in luma rather than sun elevation directly, so it follows
-// the brightness curve instead of re-deriving twilight bands.
-function skyBrightnessFraction(sunElevDeg: number): number {
-  const currentLuma = skyLumaForElevation(sunElevDeg);
-  return Math.max(0, Math.min(1, (currentLuma - NIGHT_LUMA) / (DAY_LUMA - NIGHT_LUMA)));
+// The linear segment of the sRGB curve (f <= 0.0031308) is omitted: the smallest f reached here
+// is about 0.086 (blue at the horizon).
+function encodeSrgb(f: number): number {
+  return 1.055 * f ** (1 / 2.4) - 0.055;
 }
 
 /**
- * How strongly the Moon's own altitude should redden/dim it right now, as an rgba() string
- * whose alpha carries the strength — mix-blend-mode: color reads alpha as how much of the
- * backdrop's own hue survives, so a fading alpha is a fading tint rather than a second color
- * to mix by hand.
+ * The colour of the Moon's extinction layer, as an rgba() string.
  *
- * `sunElevDeg` fades that strength toward zero as the sky brightens — see the contrast-fade
- * comment above. It does not gate the tint on its own: even a bright sky still shows *some*
- * extinction on a Moon right at the horizon, it just reads weaker than the same Moon would
- * against a dark one.
+ * The reddening depends only on the Moon's altitude, not on the Sun; a zenith Moon is neutral.
+ * With the Sun up the layer is fully transparent, because the added sky light that would dilute
+ * the tint is not painted on the disc. By civil dusk that light is negligible against the disc
+ * for a Moon at about 5 degrees altitude and up; lower it is not, and full strength at the
+ * horizon is a simplification.
  */
 export function moonExtinctionTint(altitudeDeg: number, sunElevDeg: number): string {
-  const airmassExcess = airmass(altitudeDeg) - 1;
-  const rawStrength = Math.max(
-    0,
-    Math.min(1, 1 - Math.exp(-EXTINCTION_RAMP_COEFFICIENT * airmassExcess ** 2))
-  );
-  const strength = rawStrength * (1 - skyBrightnessFraction(sunElevDeg));
-  const [r, g, b] = MOON_EXTINCTION_RGB;
-  return `rgba(${r}, ${g}, ${b}, ${strength.toFixed(2)})`;
+  const extraAirmass = Math.max(0, airmass(altitudeDeg) - 1);
+  const channel = (depthPerAirmass: number): number =>
+    Math.round(
+      255 * encodeSrgb(Math.exp(-depthPerAirmass * extraAirmass * EXTINCTION_TINT_STRENGTH))
+    );
+  const twilight = (SUNSET_ELEVATION_DEG - sunElevDeg) / (SUNSET_ELEVATION_DEG - CIVIL_DUSK_DEG);
+  const alpha = Math.max(0, Math.min(1, twilight));
+  const green = channel(GREEN_EXTINCTION_PER_AIRMASS);
+  const blue = channel(BLUE_EXTINCTION_PER_AIRMASS);
+  return `rgba(255, ${green}, ${blue}, ${alpha.toFixed(2)})`;
 }
 
 // HASS and config.location update independently (hass setter vs. setConfig), so each source

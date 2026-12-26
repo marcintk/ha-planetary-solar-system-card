@@ -20,11 +20,11 @@ const NIGHT_LUMA = 5.869;
 // stays a flat plateau rather than another interpolation zone.
 export function skyLumaForElevation(elevDeg: number): number {
   let hi = SKY_ANCHORS[0];
-  if (elevDeg >= hi.elevDeg) return hi.luma;
+  const elev = Math.min(elevDeg, hi.elevDeg);
 
   for (const lo of SKY_ANCHORS.slice(1)) {
-    if (elevDeg >= lo.elevDeg) {
-      const t = (hi.elevDeg - elevDeg) / (hi.elevDeg - lo.elevDeg);
+    if (elev >= lo.elevDeg) {
+      const t = (hi.elevDeg - elev) / (hi.elevDeg - lo.elevDeg);
       return hi.luma + t * (lo.luma - hi.luma);
     }
     hi = lo;
@@ -208,8 +208,7 @@ export class ViewingLocation {
   // and north is the same default the card starts at. (The card used to cache the last
   // hemisphere it saw, so losing the location mid-session kept the old seasons on screen.)
   get hemisphere(): Hemisphere {
-    const lat = this.data?.lat;
-    return lat != null && lat < 0 ? "south" : "north";
+    return (this.data?.lat ?? 0) < 0 ? "south" : "north";
   }
 
   /**

@@ -1,7 +1,34 @@
-import { describe, expect, it } from "vitest";
-import { IMAGE_SOURCES, SOURCES } from "../../../../src/card/gallery/sources.js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+let DEBUG_ROW_SPECS: typeof import("../../../../src/card/gallery/sources.js").DEBUG_ROW_SPECS;
+let DEBUG_ROWS: typeof import("../../../../src/card/gallery/sources.js").DEBUG_ROWS;
+let IMAGE_SOURCES: typeof import("../../../../src/card/gallery/sources.js").IMAGE_SOURCES;
+let SOURCES: typeof import("../../../../src/card/gallery/sources.js").SOURCES;
 
 describe("SOURCES catalog", () => {
+  // A fresh copy of the module for each test, so its top-level tables are built while the test
+  // runs — otherwise mutation testing can't tell which tests depend on them.
+  beforeEach(async () => {
+    vi.resetModules();
+    ({ DEBUG_ROW_SPECS, DEBUG_ROWS, IMAGE_SOURCES, SOURCES } = await import(
+      "../../../../src/card/gallery/sources.js"
+    ));
+  });
+
+  it("lists the debug rows in the overlay's display order", () => {
+    expect(DEBUG_ROWS).toEqual(["mymoon", "moon", "sun", "earth-url", "earth-img"]);
+  });
+
+  it("says which overlay columns each debug row can fill", () => {
+    expect(DEBUG_ROW_SPECS).toEqual({
+      mymoon: { hasCacheStep: true, canRetry: false },
+      moon: { hasCacheStep: true, canRetry: false },
+      sun: { hasCacheStep: true, canRetry: true },
+      "earth-url": { hasCacheStep: true, canRetry: false },
+      "earth-img": { hasCacheStep: false, canRetry: false },
+    });
+  });
+
   it("lists the sources in the fixed render order", () => {
     expect(IMAGE_SOURCES).toEqual(["mymoon", "moon", "earth", "sun"]);
   });
@@ -33,6 +60,7 @@ describe("SOURCES catalog", () => {
     expect(SOURCES.earth.verb).toBe("captured");
     expect(SOURCES.sun.verb).toBe("captured");
     expect(SOURCES.mymoon.instrument).toBe("NASA SVS");
+    expect(SOURCES.moon.instrument).toBe("NASA SVS");
     // NOAA, not NASA: NASA built and launched DSCOVR, then handed operations to NOAA in 2015.
     // EPIC is the NASA instrument aboard it, so both get named.
     expect(SOURCES.earth.instrument).toBe("NOAA DSCOVR EPIC");
@@ -45,6 +73,7 @@ describe("SOURCES catalog", () => {
     for (const source of IMAGE_SOURCES) {
       expect(SOURCES[source].target).toBeLessThan(1);
     }
+    expect(SOURCES.mymoon.disc).toBe(0.95);
     expect(SOURCES.moon.disc).toBe(0.95);
     expect(SOURCES.earth.disc).toBe(0.84);
     expect(SOURCES.sun.disc).toBe(0.945);

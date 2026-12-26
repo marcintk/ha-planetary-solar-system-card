@@ -7,6 +7,32 @@ setupCardTest();
 // suspends it until Home. The timer that drives it lives in card.auto-cycle.test.ts, and the
 // contract between the two in card.auto-behaviour.test.ts.
 describe("SolarViewCard auto_zoom", () => {
+  // First on purpose: a broken constructor default is seen by nearly every test, and mutation
+  // testing times out before reaching the assertion if it sits late in the run.
+  describe("before any config", () => {
+    it("starts with the default view settings", () => {
+      const card = document.createElement("ha-planetary-solar-system-card-test");
+      expect(card._theme).toBe("auto");
+      expect(card._galleryPosition).toBe("overlay");
+      expect(card._galleryShape).toBe("square");
+      expect(card._mymoonTint).toBe(false);
+      expect(card._eclipticView).toBe(false);
+    });
+
+    it("moves the view while the pointer is still down", () => {
+      const card = document.createElement("ha-planetary-solar-system-card-test");
+      document.body.appendChild(card);
+      const svg = card.shadowRoot.querySelector("#solar-view svg");
+      svg.getBoundingClientRect = () => ({ width: 400, height: 400 });
+      svg.setPointerCapture = () => {};
+      const viewBox = svg.getAttribute("viewBox");
+      svg.dispatchEvent(new PointerEvent("pointerdown", { clientX: 200, clientY: 200 }));
+      svg.dispatchEvent(new PointerEvent("pointermove", { clientX: 230, clientY: 240 }));
+      expect(svg.getAttribute("viewBox")).not.toBe(viewBox);
+      card.remove();
+    });
+  });
+
   describe("periodic_zoom_change configuration", () => {
     it("defaults to true when not set", () => {
       const card = document.createElement("ha-planetary-solar-system-card-test");

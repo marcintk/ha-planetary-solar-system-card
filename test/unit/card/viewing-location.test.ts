@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   moonExtinctionTint,
   skyLumaForElevation,
@@ -37,6 +37,25 @@ describe("ViewingLocation", () => {
       ).toBe(true);
       expect(location.name).toBe("Greater London");
     });
+
+    it.each([
+      ["latitude", 52],
+      ["longitude", 1],
+      ["time_zone", "Europe/Paris"],
+    ])("reports a change when only %s moves", (field, value) => {
+      const location = new ViewingLocation();
+      location.update(LONDON);
+      expect(location.update({ config: { ...LONDON.config, [field]: value } })).toBe(true);
+    });
+
+    it.each([{ latitude: 10 }, { longitude: 20 }])(
+      "has no location with only half a coordinate: %o",
+      (config) => {
+        const location = new ViewingLocation();
+        location.update({ config });
+        expect(location.data).toBeNull();
+      }
+    );
 
     it("treats a hass object with no config as no location at all", () => {
       const location = new ViewingLocation();
@@ -83,6 +102,12 @@ describe("ViewingLocation", () => {
       expect(location.hemisphere).toBe("north");
       location.update({ config: { latitude: -33.9, longitude: 151.2 } });
       expect(location.hemisphere).toBe("south");
+    });
+
+    it("reads north on the equator itself", () => {
+      const location = new ViewingLocation();
+      location.update({ config: { latitude: 0, longitude: 20 } });
+      expect(location.hemisphere).toBe("north");
     });
 
     it("follows the configured override, not HA's own latitude", () => {
@@ -191,6 +216,11 @@ describe("ViewingLocation", () => {
       expect(strengthOf(moonExtinctionTint(22, NIGHT_SUN_DEG))).toBeLessThan(0.05);
     });
 
+    // Kasten & Young airmass at 5deg is 10.306, so 1 - exp(-0.004 * 9.306^2) = 0.29.
+    it("follows the airmass curve at a low altitude", () => {
+      expect(moonExtinctionTint(5, NIGHT_SUN_DEG)).toBe("rgba(255, 102, 26, 0.29)");
+    });
+
     it("clamps rather than going negative below the horizon", () => {
       expect(moonExtinctionTint(-10, NIGHT_SUN_DEG)).toBe("rgba(255, 102, 26, 1.00)");
     });
@@ -211,6 +241,20 @@ describe("ViewingLocation", () => {
       // Below -18deg the sky is as dark as it gets, so the fade must be flat too.
       expect(moonExtinctionTint(2, -19)).toBe(moonExtinctionTint(2, -25));
     });
+  });
+});
+
+// The anchor and tint tables are built when the module loads, so load it again inside a test.
+describe("viewing-location lookup tables", () => {
+  it("builds the sky anchors and the tint colour on load", async () => {
+    vi.resetModules();
+    const fresh = await import("../../../src/card/viewing-location.js");
+    const elevations = [10, -3.41665, -6, -9, -12, -15, -18];
+    const lumas = [208, 156.8625, 105.725, 89.3515, 72.978, 55.6285, 38.279];
+    elevations.forEach((elevDeg, i) => {
+      expect(fresh.skyLumaForElevation(elevDeg)).toBeCloseTo(lumas[i] as number, 3);
+    });
+    expect(fresh.moonExtinctionTint(0, -20)).toBe("rgba(255, 102, 26, 1.00)");
   });
 });
 

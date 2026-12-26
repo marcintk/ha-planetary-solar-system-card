@@ -1,6 +1,7 @@
+import { execFileSync } from "node:child_process";
+import { globSync } from "node:fs";
 import nodeResolve from "@rollup/plugin-node-resolve";
 import terser from "@rollup/plugin-terser";
-import typescript from "@rollup/plugin-typescript";
 
 // The bundle is always dist/card.js: hacs.json "filename" points HACS at that exact file, and
 // renaming it would break the resource URL of existing installs.
@@ -15,8 +16,25 @@ const cssAsString = {
   },
 };
 
+// TypeScript 7 has no compiler API for a rollup plugin to call, so the tsc CLI compiles first.
+const tscOutDir = "node_modules/.cache/tsc";
+const tsc = {
+  name: "tsc",
+  buildStart() {
+    for (const file of globSync("src/**/*.ts")) {
+      this.addWatchFile(file);
+    }
+    execFileSync(
+      "tsc",
+      ["-p", "tsconfig.json", "--noEmit", "false", "--rootDir", "src", "--outDir", tscOutDir],
+      { stdio: "inherit" }
+    );
+  },
+};
+
 export default {
-  input: "src/index.ts",
+  input: `${tscOutDir}/index.js`,
+  watch: { exclude: "node_modules/**" },
   output: {
     file: "dist/card.js",
     format: "es",
@@ -24,8 +42,8 @@ export default {
     intro: `const __CARD_VERSION__ = '${version}';`,
   },
   plugins: [
+    tsc,
     nodeResolve(),
-    typescript(),
     cssAsString,
     ...(process.env.NODE_ENV === "production" ? [terser()] : []),
   ],

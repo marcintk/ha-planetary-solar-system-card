@@ -3,6 +3,8 @@ node = "26"
 
 [env]
 _.path = ["{{config_root}}/node_modules/.bin"]
+# The Claude Code sandbox does not let npm write ~/.npm.
+npm_config_cache = "{{config_root}}/target/npm-cache"
 
 [vars]
 # What Stryker must not copy. The flag replaces ignorePatterns in stryker.config.json, so its entries are

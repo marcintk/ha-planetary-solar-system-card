@@ -13,6 +13,28 @@ stryker_ignore = ".claude,coverage,dist,docs,reports,target,.stryker-tmp,/.bash_
 description = "install npm dependencies exactly as locked"
 run = "npm ci"
 
+# Dependencies. Arguments after deps-add, deps-remove and deps-list are passed on to npm.
+[tasks.deps-add]
+description = "add or upgrade npm packages (-D for a devDependency)"
+run = "npm install"
+
+[tasks.deps-remove]
+description = "remove npm packages"
+run = "npm uninstall"
+
+[tasks.deps-install]
+description = "install npm dependencies exactly as locked"
+run = "npm ci"
+
+[tasks.deps-list]
+description = "list installed npm packages"
+run = "npm ls"
+
+[tasks.deps-info]
+description = "published versions, dist-tags and peer dependencies of a package"
+usage = 'arg "<package>" help="package name, optionally @version"'
+run = 'npm view "$usage_package" versions dist-tags peerDependencies'
+
 [tasks.build]
 description = "bundle src/ into dist/card.js"
 run = "npm run build"

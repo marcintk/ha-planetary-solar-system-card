@@ -3,9 +3,10 @@
   had stopped showing the Moon from the old paths, and the new URL builder publishes that single
   size (#338).
 - Colour the Moon photo only by the Moon's own altitude (extinction, behind `gallery.mymoon_tint`,
-  off by default), never by a Sun-elevation sky colour. `mix-blend-mode: color` replaces hue and
-  saturation, so it cannot imitate added sky light and turned a high Moon reddish after sunset
-  (#339).
+  off by default) through a `multiply` layer, and let Sun elevation change only that layer's alpha,
+  never its colour. `mix-blend-mode: color` replaces hue and saturation, so it cannot imitate added
+  sky light and turned a high Moon reddish after sunset, while `multiply` filters the photo and
+  leaves its black surround black (#339, #340).
 - To mutation-test a module-level value, call `vi.resetModules()` and re-import the module inside
   the test. `stryker.config.json` sets `ignoreStatic`, so a value built only by a top-level import
   is never counted (#339).

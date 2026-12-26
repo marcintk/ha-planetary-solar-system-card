@@ -275,7 +275,7 @@ describe("SolarViewCard gallery", () => {
     });
 
     // The reported case: Sun just set, Moon high. A Moon that far up reads white, so nothing
-    // may colour it. Denton, 21 Aug 2026 20:15 CDT.
+    // may visibly colour it. Denton, 21 Aug 2026 20:15 CDT.
     describe("a high Moon after sunset", () => {
       const AT = new Date("2026-08-22T01:15:00Z");
       const layersWith = (gallery) => {
@@ -299,11 +299,11 @@ describe("SolarViewCard gallery", () => {
         expect(layersWith({})).toEqual([]);
       });
 
-      it("has only a barely visible extinction layer with gallery.mymoon_tint on", () => {
+      it("has one near-white extinction layer with gallery.mymoon_tint on", () => {
         const layers = layersWith({ mymoon_tint: true });
         expect(layers).toHaveLength(1);
-        const alpha = Number(layers[0].match(/background: rgba\(255, 102, 26, ([\d.]+)\)/)?.[1]);
-        expect(alpha).toBeLessThan(0.05);
+        const blue = Number(layers[0].match(/background: rgba\(255, \d+, (\d+), [\d.]+\)/)?.[1]);
+        expect(blue).toBeGreaterThan(200);
       });
     });
 
@@ -369,7 +369,9 @@ describe("SolarViewCard gallery", () => {
       await vi.advanceTimersByTimeAsync(0);
       const tints = card.shadowRoot.querySelectorAll(".image-view-tint");
       expect(tints.length).toBe(1);
-      expect(tints[0].getAttribute("style")).toMatch(/background: rgba\(255, 102, 26, 0\.\d\d\)/);
+      expect(tints[0].getAttribute("style")).toMatch(
+        /background: rgba\(255, \d+, \d+, [01]\.\d\d\)/
+      );
       card.remove();
       vi.useRealTimers();
     });
